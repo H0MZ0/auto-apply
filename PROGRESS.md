@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T18
+Current task: T19
 
-Next task: T19
+Next task: T20
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -25,6 +25,7 @@ Next task: T19
 - T15 Prepare, approve and preview real application email without sending
 - T16 Gate live application delivery and prevent retries after uncertainty
 - T17 Sync Gmail alerts and classify employer replies
+- T18 Protect private data with owner authentication and add a live dashboard
 
 ## Architecture decisions
 
@@ -64,6 +65,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T18 Backend tests, frontend typecheck and production build passed. Compose verified unauthenticated and cross-origin denial, owner sign-in, authenticated access, logout and Alembic schema.
 
 - T17 Twenty-nine backend tests passed, including conservative bilingual reply classification and allowlisted email alert URLs. Live mailbox sync requires owner OAuth.
 

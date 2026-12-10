@@ -3,6 +3,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.applications.delivery import router as delivery_router
+from app.auth import owner_middleware
+from app.auth import router as auth_router
 from app.db import get_engine
 from app.discovery.matching import router as matching_router
 from app.discovery.router import router as discovery_router
@@ -12,6 +14,8 @@ from app.inbox import router as inbox_router
 from app.profile import router as profile_router
 
 app = FastAPI(title="Internship Hunter AI", docs_url=None, redoc_url=None, openapi_url=None)
+app.middleware("http")(owner_middleware)
+app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(discovery_router)
 app.include_router(matching_router)

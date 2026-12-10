@@ -31,6 +31,8 @@ services:
     environment:
       <<: *database-env
       POSTGRES_HOST: db
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:-}
       AUTO_APPLY_ENABLED: ${AUTO_APPLY_ENABLED:-false}
       DRY_RUN: ${DRY_RUN:-true}
       AUTO_APPLY_MIN_SCORE: ${AUTO_APPLY_MIN_SCORE:-90}

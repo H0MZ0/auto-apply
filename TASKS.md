@@ -37,7 +37,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 ## Phase 5 — Usable MVP
 
-- [ ] T18: Implement owner-only authentication and minimal dashboard.
+- [x] T18: Implement owner-only authentication and minimal dashboard.
 - [ ] T19: Add Telegram notifications and emergency pause.
 - [ ] T20: Validate security, persistence, failure handling and complete end-to-end dry-run.
 - [ ] T21: Deploy the MVP to Oracle Cloud using Docker Compose.

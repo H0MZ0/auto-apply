@@ -4,7 +4,7 @@ Private internship discovery, matching, and application tracking.
 
 ## Run locally
 
-Set a strong, unique `POSTGRES_PASSWORD` in a local `.env` copied from `.env.example`, then start the loopback-only Compose stack and open [the application](http://localhost:8080).
+Set a strong, unique `POSTGRES_PASSWORD` in a local `.env` copied from `.env.example`, and set `OWNER_PASSWORD_HASH` using the output of `(cd backend && uv run python -m app.auth)`. Start the loopback-only Compose stack and open [the application](http://localhost:8080).
 
 ```sh
 docker compose up --build -d --wait
