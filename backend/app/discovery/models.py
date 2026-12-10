@@ -19,6 +19,9 @@ class Posting(Base):
     source_kind: Mapped[str] = mapped_column(String(24))
     source_key: Mapped[str] = mapped_column(String(100))
     external_id: Mapped[str] = mapped_column(String(250))
+    canonical_url: Mapped[str] = mapped_column(String(2100))
+    url_hash: Mapped[str] = mapped_column(String(64), index=True)
+    active: Mapped[bool]
     document: Mapped[dict] = mapped_column(JSON)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

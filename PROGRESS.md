@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T07
+Current task: T08
 
-Next task: T08
+Next task: T09
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -14,6 +14,7 @@ Next task: T08
 - T04 Define normalized internship data and source adapter contract
 - T05 Implement Greenhouse and Lever public board discovery
 - T06 Store configurable ATS boards and import recruitment alerts
+- T07 Filter eligibility and deduplicate listings by canonical URL
 
 ## Architecture decisions
 
@@ -47,6 +48,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T07 Fourteen backend tests passed. AMD64 Compose migrated and backfilled 547 existing postings. PostgreSQL and Alembic schema matched.
 
 - T06 Eleven backend tests passed. Compose verified a live board scan, email import, source identity deduplication and Alembic metadata.
 

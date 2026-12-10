@@ -17,7 +17,7 @@ Complete tasks in order. Do not begin another task without instruction.
 - [x] T04: Implement normalized internship schema and source adapter interface.
 - [x] T05: Implement real Greenhouse and Lever public job discovery adapters.
 - [x] T06: Implement recruitment email alerts and configurable company sources.
-- [ ] T07: Implement deterministic filtering and duplicate detection.
+- [x] T07: Implement deterministic filtering and duplicate detection.
 - [ ] T08: Implement persistent discovery scheduler.
 
 ## Phase 3 — AI and documents
