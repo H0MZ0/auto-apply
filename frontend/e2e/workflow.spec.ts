@@ -41,11 +41,11 @@ test('owner workflow persists evidence, documents and one safe application', asy
   expect(await shell!.evaluate(node => node.isConnected)).toBe(true)
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Internship details')
   const verified = await call(`/internships/${id}/verification`, 'PUT', {
-    evidence_url: 'https://example.org/internship', evidence: 'Synthetic evidence for the integration test.',
+    source_revision: listing.source_revision, evidence_url: 'https://example.org/internship', evidence: 'Synthetic evidence for the integration test.',
     paid: true, duration_months: 5, workplace: 'remote', eligible_countries: ['MA'],
   })
   expect(verified.match.status).toBe('eligible')
-  expect(verified.match.score).toBe(100)
+  expect(verified.match.score).toBe(40)
 
   const cv = await call('/documents/cv', 'POST', { posting_id: id, language: 'fr' })
   const email = await call('/documents/draft', 'POST', { posting_id: id, language: 'fr' })

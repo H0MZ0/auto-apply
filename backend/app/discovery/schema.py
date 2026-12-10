@@ -42,6 +42,13 @@ class Internship(BaseModel):
     )
     paid: bool | None = None
     duration_months: int | None = Field(default=None, ge=1, le=36)
+    duration_min: int | None = Field(default=None, ge=1, le=36)
+    duration_max: int | None = Field(default=None, ge=1, le=36)
+    duration_kind: Literal[
+        "unknown", "exact", "range", "minimum", "maximum", "flexible", "conflict"
+    ] = "unknown"
+    compensation: Literal["unknown", "paid", "unpaid", "conditional", "conflict"] = "unknown"
+    worldwide: bool = False
     published_at: AwareDatetime | None = None
     expires_at: AwareDatetime | None = None
     evidence: dict[Label, Annotated[str, StringConstraints(max_length=1500)]] = Field(

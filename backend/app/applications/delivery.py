@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 
 from app import gmail
 from app.applications.models import Application, ApplicationControl, DispatchUsage
-from app.applications.submission import application_materials, build_message
+from app.applications.readiness import current_listing
+from app.applications.submission import application_materials, build_message, package_digest
 from app.applications.tracking import ApplicationView, get_application, move, router
 from app.db import get_engine
-from app.discovery.matching import get_listing
 from app.operations import record
 from app.profile import Database, ProfileModel
 
@@ -181,7 +181,7 @@ def send_and_verify(http: httpx.Client, token: str, message: EmailMessage) -> tu
 def dispatch(session: Session, application_id: int, *, automatic: bool) -> ApplicationView:
     policy = DeliveryPolicy.load()
     check_gates(policy, control(session), automatic=automatic)
-    statuses = {"pending_review", "approved"} if automatic else {"approved"}
+    statuses = {"approved"}
     if get_application(session, application_id).status not in statuses:
         raise HTTPException(409, "This application is not approved or has already been attempted")
     try:
@@ -194,8 +194,10 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
     item = get_application(session, application_id, lock=True)
     if item.status not in statuses:
         raise HTTPException(409, "This application is not approved or has already been attempted")
+    listing = current_listing(session, item.posting_id)
     cv, draft = application_materials(session, item)
-    listing = get_listing(item.posting_id, session)
+    if item.approved_package != package_digest(item, listing):
+        raise HTTPException(409, "Approval is stale. Review and approve the current package.")
     verification = listing.verification
     owner_verified = bool(
         verification
@@ -208,12 +210,7 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
             and verification.location
         )
     )
-    if (
-        listing.match.status != "eligible"
-        or listing.job.paid is not True
-        or (listing.job.duration_months or 0) < 4
-        or (automatic and (not owner_verified or listing.match.score < policy.minimum_score))
-    ):
+    if automatic and (not owner_verified or listing.match.score < policy.minimum_score):
         raise HTTPException(
             422, "Application does not meet verified eligibility or score requirements"
         )
@@ -296,7 +293,7 @@ def process_applications() -> None:
             session.scalars(
                 select(Application.id)
                 .where(
-                    Application.status.in_(["pending_review", "approved"]),
+                    Application.status == "approved",
                 )
                 .order_by(Application.id)
                 .limit(100)

@@ -24,11 +24,13 @@ export type Verification = {
   eligible_countries: string[] | null
 }
 export type Listing = {
+  source_revision: string
   id: number
   job: Job
   match: {
     status: Eligibility
     score: number
+    factors: Record<string, number>
     matching_skills: string[]
     missing_skills: string[]
     reasons: string[]

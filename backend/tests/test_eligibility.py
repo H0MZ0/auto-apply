@@ -89,4 +89,6 @@ def test_explicit_french_eligibility_is_evidence_and_ambiguous_claims_stay_unkno
             description="Not a paid internship. Duration: 4–6 months. Remote from Morocco except for this position.",
         )
     )
-    assert unknown.paid is unknown.duration_months is unknown.eligible_countries is None
+    assert unknown.paid is False
+    assert unknown.duration_months is unknown.eligible_countries is None
+    assert (unknown.duration_min, unknown.duration_max) == (4, 6)

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from pydantic import Field
+from pydantic import EmailStr, Field, TypeAdapter
 from sqlalchemy import DateTime, ForeignKey, LargeBinary, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 from weasyprint import HTML
@@ -36,6 +36,7 @@ class Document(Base):
         ForeignKey("postings.id", ondelete="SET NULL"), index=True
     )
     profile_revision: Mapped[int]
+    source_revision: Mapped[str | None] = mapped_column(String(64))
     kind: Mapped[str] = mapped_column(String(24))
     language: Mapped[str] = mapped_column(String(2))
     content_type: Mapped[str] = mapped_column(String(80))
@@ -68,7 +69,12 @@ def generate_cv(profile: Profile, language: Language, job_text: str = "") -> byt
     name = next((fact.value for fact in facts if fact.kind == "name"), None)
     if name is None:
         raise ValueError("A verified candidate name is required")
-    contact = [fact.value for fact in facts if fact.kind in {"location", "availability"}]
+    contact = []
+    for fact in facts:
+        if fact.kind == "email":
+            contact.append(str(TypeAdapter(EmailStr).validate_python(fact.value)))
+        elif fact.kind in {"location", "availability", "phone", "github", "linkedin", "portfolio"}:
+            contact.append(fact.value)
     education, experience, projects, skills_label = CV_LABELS[language]
     sections = []
     for kind, label, limit in (
@@ -76,7 +82,19 @@ def generate_cv(profile: Profile, language: Language, job_text: str = "") -> byt
         ("experience", experience, 3),
         ("project", projects, 4),
     ):
-        entries = [fact for fact in facts if fact.kind == kind][:limit]
+        entries = [fact for fact in facts if fact.kind == kind]
+        skills_in_job = [
+            fact.value
+            for fact in facts
+            if fact.kind == "skill" and has_skill(fold(job_text), fact.value)
+        ]
+        entries.sort(
+            key=lambda fact: sum(
+                has_skill(fold(fact.value + " " + fact.details), skill) for skill in skills_in_job
+            ),
+            reverse=True,
+        )
+        entries = entries[:limit]
         sections.append(
             (
                 label,
@@ -123,10 +141,12 @@ def store_version(
     kind: str,
     content_type: str,
     content: bytes,
+    source_revision: str | None,
 ) -> DocumentVersion:
     record = Document(
         posting_id=request.posting_id,
         profile_revision=revision,
+        source_revision=source_revision,
         language=request.language,
         kind=kind,
         content_type=content_type,
@@ -141,9 +161,12 @@ def store_version(
 @router.post("/cv", status_code=201)
 def create_cv(request: GenerateDocument, session: Database) -> DocumentVersion:
     profile = read_profile(session)
+    source_revision = None
     job_text = ""
     if request.posting_id:
-        job = find_posting(session, request.posting_id).internship()
+        posting = find_posting(session, request.posting_id)
+        source_revision = posting.revision()
+        job = posting.internship()
         job_text = f"{job.title}\n{job.description}"
     try:
         content = generate_cv(profile, request.language, job_text)
@@ -153,6 +176,7 @@ def create_cv(request: GenerateDocument, session: Database) -> DocumentVersion:
         session,
         request,
         profile.revision,
+        source_revision=source_revision,
         kind="cv",
         content_type="application/pdf",
         content=content,
@@ -248,7 +272,8 @@ def generate_draft(profile: Profile, job: Internship, language: Language, kind: 
 @router.post("/draft", status_code=201)
 def create_draft(request: DraftRequest, session: Database) -> DocumentVersion:
     profile = read_profile(session)
-    job = find_posting(session, request.posting_id).internship()
+    posting = find_posting(session, request.posting_id)
+    job = posting.internship()
     try:
         draft = generate_draft(profile, job, request.language, request.kind)
     except ValueError as exc:
@@ -257,6 +282,7 @@ def create_draft(request: DraftRequest, session: Database) -> DocumentVersion:
         session,
         request,
         profile.revision,
+        source_revision=posting.revision(),
         kind=request.kind,
         content_type="application/json",
         content=draft.model_dump_json().encode(),

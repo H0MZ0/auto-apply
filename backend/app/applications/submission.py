@@ -7,9 +7,10 @@ from pydantic import EmailStr, Field, HttpUrl
 from sqlalchemy.orm import Session
 
 from app.applications.models import Application
+from app.applications.readiness import current_listing
 from app.applications.tracking import ApplicationView, get_application, move, router
-from app.discovery.matching import get_listing
 from app.discovery.models import Posting
+from app.discovery.revisions import digest
 from app.documents import Document, Draft
 from app.profile import Database, ProfileModel, read_profile
 
@@ -53,6 +54,8 @@ def application_materials(session: Session, item: Application) -> tuple[Document
         or email.posting_id != item.posting_id
         or cv.profile_revision != profile.revision
         or email.profile_revision != profile.revision
+        or cv.source_revision != posting.revision()
+        or email.source_revision != posting.revision()
         or cv.language != email.language
     ):
         raise HTTPException(
@@ -63,6 +66,19 @@ def application_materials(session: Session, item: Application) -> tuple[Document
     except ValueError as exc:
         raise HTTPException(422, "Application email is invalid") from exc
     return cv, draft
+
+
+def package_digest(item: Application, listing) -> str:
+    return digest(
+        [
+            item.cv_id,
+            item.email_id,
+            item.recipient,
+            item.recipient_evidence,
+            listing.source_revision,
+            listing.verification.model_dump(mode="json") if listing.verification else None,
+        ]
+    )
 
 
 def build_message(
@@ -120,8 +136,7 @@ def approve(application_id: int, session: Database) -> ApplicationView:
     if item.status not in {"pending_review", "dry_run"}:
         raise HTTPException(409, "This application is not awaiting approval")
     application_materials(session, item)
-    if get_listing(item.posting_id, session).match.status != "eligible":
-        raise HTTPException(422, "Verify internship eligibility before approval")
+    item.approved_package = package_digest(item, current_listing(session, item.posting_id))
     move(
         session, item, "approved", "owner", "Owner approved this application and document versions"
     )

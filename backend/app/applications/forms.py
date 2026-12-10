@@ -17,6 +17,7 @@ from app.applications.delivery import (
     reserve_dispatch,
 )
 from app.applications.models import Application
+from app.applications.readiness import current_listing
 from app.applications.tracking import ApplicationView, get_application, move, router
 from app.discovery.ats import fetch_json
 from app.discovery.matching import get_listing
@@ -106,6 +107,7 @@ def inspect_form(
         cv is None
         or cv.kind != "cv"
         or cv.posting_id != item.posting_id
+        or cv.source_revision != posting.source_revision
         or cv.profile_revision != profile.revision
         or not cv.content.startswith(b"%PDF-")
     ):
@@ -139,18 +141,17 @@ def inspect_form(
             answers["email"] = TypeAdapter(EmailStr).validate_python(answers["email"])
         except ValidationError:
             blockers.append("The verified candidate email is invalid.")
-    if (
-        posting.match.status != "eligible"
-        or posting.job.paid is not True
-        or (posting.job.duration_months or 0) < 4
-    ):
-        blockers.append("Verify paid internship eligibility before delivery.")
+    try:
+        current_listing(session, item.posting_id)
+    except HTTPException as exc:
+        blockers.append(str(exc.detail))
     fingerprint = sha256(
         json.dumps(
             {
                 "url": endpoint,
                 "questions": payload.get("questions"),
                 "cv_id": cv.id,
+                "source_revision": posting.source_revision,
                 "profile_revision": profile.revision,
                 "answers": answers,
                 "verification": posting.verification.model_dump(mode="json")
@@ -217,7 +218,11 @@ def deliver_form(
     item = get_application(session, application_id, lock=True)
     session.refresh(item)
     session.refresh(cv)
-    if cv.profile_revision != read_profile(session).revision:
+    final_listing = current_listing(session, item.posting_id)
+    if (
+        cv.source_revision != final_listing.source_revision
+        or cv.profile_revision != read_profile(session).revision
+    ):
         raise HTTPException(409, "The candidate profile changed during form review")
     if item.status not in {"draft", "pending_review", "approved", "dry_run"}:
         raise HTTPException(409, "This application has already been attempted or closed")

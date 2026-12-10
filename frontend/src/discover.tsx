@@ -103,6 +103,7 @@ function VerifyForm({ listing, onSave }: { listing: Listing; onSave: (next: List
     const fields = new FormData(event.currentTarget)
     const value = (key: string) => String(fields.get(key) ?? '').trim()
     const form = {
+      source_revision: listing.source_revision,
       evidence_url: value('url'),
       evidence: value('evidence'),
       paid: value('paid') === '' ? null : value('paid') === 'yes',
@@ -208,6 +209,8 @@ export function ListingPage({ id }: { id: string }) {
     <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
       <section className="panel space-y-4">
         <div className="flex items-center justify-between gap-3"><h2 className="section-title">Match explanation</h2><strong className="pill tabular-nums">{match.score}/100</strong></div>
+        <dl className="grid grid-cols-2 gap-1 text-sm">{Object.entries(match.factors).map(([name, points]) =>
+          <div key={name}>{name}: {points}</div>)}</dl>
         {!!match.reasons.length && <ul className="list-disc space-y-1 pl-4 text-sm text-muted-ink">{match.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
         <div><h3 className="text-sm font-semibold">Matching skills</h3><p className="mt-1 text-sm text-muted-ink">{match.matching_skills.join(', ') || 'No matching verified skills found.'}</p></div>
         <div><h3 className="text-sm font-semibold">Missing skills</h3><p className="mt-1 text-sm text-muted-ink">{match.missing_skills.join(', ') || 'No missing skills identified.'}</p></div>

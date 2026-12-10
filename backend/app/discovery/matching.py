@@ -17,6 +17,7 @@ from app.db import get_engine
 from app.discovery.eligibility import assess, fold
 from app.discovery.evidence import derive_evidence
 from app.discovery.models import Posting, PostingReview
+from app.discovery.qualifications import PREFERRED, qualifications
 from app.discovery.schema import Internship, Label
 from app.discovery.service import distinct_postings
 from app.profile import Database, Preferences, Profile, ProfileModel, read_profile
@@ -44,10 +45,12 @@ KNOWN_SKILLS = (
     "Golang",
     "Rust",
     "Node.js",
+    "REST",
 )
 
 
 class Verification(ProfileModel):
+    source_revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     evidence_url: HttpUrl
     evidence: Annotated[str, StringConstraints(min_length=8, max_length=1500)]
     paid: bool | None = None
@@ -69,11 +72,13 @@ class Match(ProfileModel):
     score: int
     matching_skills: list[str]
     missing_skills: list[str]
+    factors: dict[str, int]
     reasons: list[str]
     analysis: Analysis | None = None
 
 
 class Listing(ProfileModel):
+    source_revision: str
     id: int
     job: Internship
     match: Match
@@ -81,7 +86,14 @@ class Listing(ProfileModel):
 
 
 def has_skill(text: str, name: str) -> bool:
-    return bool(re.search(rf"(?<![\w+]){re.escape(fold(name))}(?![\w+])", text))
+    aliases = {
+        "javascript": ("javascript", "js"),
+        "postgresql": ("postgresql", "postgres"),
+        "typescript": ("typescript", "ts"),
+        "rest": ("rest", "rest api"),
+    }
+    names = next((values for values in aliases.values() if fold(name) in values), (fold(name),))
+    return any(re.search(rf"(?<![\w+]){re.escape(label)}(?![\w+])", text) for label in names)
 
 
 def deterministic_match(job: Internship, profile: Profile, active: bool) -> Match:
@@ -92,19 +104,53 @@ def deterministic_match(job: Internship, profile: Profile, active: bool) -> Matc
         for fact in profile.facts
         if fact.kind == "skill" and fact.verified
     }
-    required = {
-        fold(skill): skill
-        for skill in (*KNOWN_SKILLS, *skills.values())
-        if has_skill(description, skill)
+    vocabulary = list(KNOWN_SKILLS)
+    for skill in skills.values():
+        if not any(has_skill(fold(skill), label) for label in KNOWN_SKILLS):
+            vocabulary.append(skill)
+    mentioned = {label for label in vocabulary if has_skill(description, label)}
+    matching = sorted(
+        label
+        for label in mentioned
+        if any(has_skill(fold(value), label) for value in skills.values())
+    )
+    missing = sorted(mentioned - set(matching))
+    preferred = set()
+    mandatory = set()
+    for sentence in re.split(r"[.\n;]", fold(job.description)):
+        labels = {skill for skill in mentioned if has_skill(sentence, skill)}
+        if PREFERRED.search(sentence):
+            preferred.update(labels)
+        elif re.search(r"\b(?:required|must|mandatory|exige|obligatoire|requis)", sentence):
+            mandatory.update(labels)
+    core = mentioned - (preferred - mandatory)
+    for skill in sorted(mandatory - set(matching)):
+        eligibility.review.append(f"Verify mandatory skill: {skill}")
+    met, unknown = qualifications(job.description, profile)
+    eligibility.review.extend(f"Verify qualification: {sentence}" for sentence in unknown)
+    projects = [
+        fold(f.value + " " + f.details) for f in profile.facts if f.verified and f.kind == "project"
+    ]
+    backed = {skill for skill in matching if any(has_skill(text, skill) for text in projects)}
+    factors = {
+        "Software role": 25
+        if not eligibility.rejected
+        and re.search(
+            r"software|backend|front.?end|full.?stack|develop|devops|informatique|cloud|mobile|systems?|automation|data engineer|ingenieur ia",
+            fold(job.title),
+        )
+        else 0,
+        "Technical skills": round(30 * len(core.intersection(matching)) / max(2, len(core))),
+        "Project evidence": round(20 * len(backed) / max(2, len(core | preferred))),
+        "Qualifications": round(15 * len(met) / max(1, len(met) + len(unknown))),
+        "Preferred skills": round(
+            10 * len(preferred.intersection(matching)) / max(1, len(preferred))
+        ),
     }
-    matching = sorted(skills[key] for key in required.keys() & skills.keys())
-    missing = sorted(required[key] for key in required.keys() - skills.keys())
-    score = round(100 * len(matching) / len(required)) if required else 0
-    if eligibility.rejected:
-        score = 0
     return Match(
         status=eligibility.status,
-        score=score,
+        score=0 if eligibility.rejected else sum(factors.values()),
+        factors=factors,
         matching_skills=matching,
         missing_skills=missing,
         reasons=eligibility.rejected + eligibility.review,
@@ -113,27 +159,66 @@ def deterministic_match(job: Internship, profile: Profile, active: bool) -> Matc
 
 def merged_job(posting: Posting, review: PostingReview | None) -> Internship:
     job = derive_evidence(posting.internship())
-    if review:
+    if review and review.source_revision == posting.revision():
         facts = Verification.model_validate(review.document)
-        job = Internship.model_validate(
-            {
-                **job.model_dump(mode="json"),
-                **facts.model_dump(
-                    mode="json", exclude_none=True, exclude={"evidence_url", "evidence"}
-                ),
-                "evidence": {**job.evidence, "owner_verification": facts.evidence},
-            }
+        values = facts.model_dump(
+            exclude_none=True, exclude={"source_revision", "evidence_url", "evidence"}
         )
+        for field, value in values.items():
+            if getattr(job, field) is None:
+                job = job.model_copy(update={field: value})
     return job
+
+
+def review_issues(posting: Posting, review: PostingReview | None) -> list[str]:
+    if not review:
+        return []
+    if review.source_revision != posting.revision():
+        return [
+            "Employer listing changed or verification predates revision tracking. Verify the current listing."
+        ]
+    raw = derive_evidence(posting.internship())
+    issues = []
+    facts = Verification.model_validate(review.document)
+    for field, value in facts.model_dump(
+        exclude_none=True, exclude={"source_revision", "evidence_url", "evidence"}
+    ).items():
+        employer = getattr(raw, field)
+        if field == "eligible_countries" and employer is not None:
+            conflict = not set(value).issubset(employer)
+        else:
+            conflict = employer is not None and employer != value
+        if field == "duration_months":
+            conflict |= bool(
+                raw.duration_min
+                and value < raw.duration_min
+                or raw.duration_max
+                and value > raw.duration_max
+                or raw.duration_kind == "conflict"
+            )
+        if field == "paid":
+            conflict |= raw.compensation in {"conflict", "conditional"}
+        if conflict:
+            issues.append(f"Owner verification conflicts with employer evidence for {field}.")
+    return issues
 
 
 def listing(posting: Posting, profile: Profile, review: PostingReview | None) -> Listing:
     job = merged_job(posting, review)
+    match = deterministic_match(job, profile, posting.active)
+    issues = review_issues(posting, review)
+    if issues:
+        match.reasons.extend(issues)
+        if match.status == "eligible":
+            match.status = "review"
     return Listing(
+        source_revision=posting.revision(),
         id=posting.id,
         job=job,
-        match=deterministic_match(job, profile, posting.active),
-        verification=Verification.model_validate(review.document) if review else None,
+        match=match,
+        verification=Verification.model_validate(review.document)
+        if review and not issues
+        else None,
     )
 
 
@@ -210,7 +295,14 @@ def verify_listing(posting_id: int, verification: Verification, session: Databas
         or verification.evidence_url.username is not None
     ):
         raise HTTPException(422, "Verification requires an HTTPS URL without credentials")
-    values = {"document": verification.model_dump(mode="json"), "verified_at": datetime.now(UTC)}
+    session.refresh(posting, with_for_update=True)
+    if verification.source_revision != posting.revision():
+        raise HTTPException(409, "Reload the current listing before verifying its evidence")
+    values = {
+        "source_revision": posting.revision(),
+        "document": verification.model_dump(mode="json"),
+        "verified_at": datetime.now(UTC),
+    }
     session.execute(
         insert(PostingReview)
         .values(url_hash=posting.url_hash, **values)

@@ -15,12 +15,14 @@ def test_searchable_cv_renders_one_page_and_only_verified_facts(language, headin
         facts=[
             Fact(kind="name", value="Alex Example", verified=True),
             Fact(kind="skill", value="Python", verified=True),
+            Fact(kind="email", value="owner@example.org", verified=True),
             Fact(kind="experience", value="Unverified position"),
         ]
     )
     reader = PdfReader(BytesIO(generate_cv(profile, language)))
     assert len(reader.pages) == 1
     content = reader.pages[0].extract_text()
+    assert "owner@example.org" in content
     assert heading in content
     assert "Alex Example" in content
     assert "Python" in content

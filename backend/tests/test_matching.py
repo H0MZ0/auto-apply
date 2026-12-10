@@ -25,7 +25,8 @@ def test_matching_uses_verified_facts_and_distinguishes_java_from_javascript():
         ]
     )
     match = deterministic_match(job, profile, active=True)
-    assert match.status == "eligible"
+    assert match.status == "review"
     assert match.matching_skills == ["Docker"]
     assert match.missing_skills == ["JavaScript"]
-    assert match.score == 50
+    assert match.score == 40
+    assert "Verify mandatory skill: JavaScript" in match.reasons

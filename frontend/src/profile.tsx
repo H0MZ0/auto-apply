@@ -6,7 +6,7 @@ import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
 
 type Fact = {
-  kind: 'name' | 'given_name' | 'family_name' | 'email' | 'location' | 'education' | 'availability' | 'skill' | 'project' | 'experience'
+  kind: 'name' | 'given_name' | 'family_name' | 'email' | 'phone' | 'github' | 'linkedin' | 'portfolio' | 'language' | 'work_authorization' | 'screening_answer' | 'location' | 'education' | 'availability' | 'skill' | 'project' | 'experience'
   value: string
   details: string
   verified: boolean
@@ -24,7 +24,7 @@ type Profile = {
     languages: Array<'en' | 'fr'>
   }
 }
-const kinds: Fact['kind'][] = ['name', 'given_name', 'family_name', 'email', 'location', 'education', 'availability', 'skill', 'project', 'experience']
+const kinds: Fact['kind'][] = ['name', 'given_name', 'family_name', 'email', 'phone', 'github', 'linkedin', 'portfolio', 'language', 'work_authorization', 'screening_answer', 'location', 'education', 'availability', 'skill', 'project', 'experience']
 
 function ProfileForm({ initial }: { initial: Profile }) {
   const [profile, setProfile] = useState(initial)

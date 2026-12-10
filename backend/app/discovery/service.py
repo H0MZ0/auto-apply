@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.discovery.ats import ATS_ADAPTERS
 from app.discovery.eligibility import canonical_url, internship_candidate
 from app.discovery.models import CompanySource, Posting
+from app.discovery.revisions import material_digest
 from app.discovery.schema import Internship, SourceSpec
 
 DISCOVERY_COOLDOWN = timedelta(minutes=30)
@@ -26,6 +27,7 @@ def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
             "external_id": job.external_id,
             "document": job.model_dump(mode="json"),
             "canonical_url": normalized,
+            "material_hash": material_digest(job),
             "url_hash": sha256(normalized.encode()).hexdigest(),
             "active": True,
             "internship_candidate": internship_candidate(job),
@@ -38,6 +40,7 @@ def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
             constraint="posting_source_identity",
             set_={
                 "document": statement.excluded.document,
+                "material_hash": statement.excluded.material_hash,
                 "canonical_url": statement.excluded.canonical_url,
                 "url_hash": statement.excluded.url_hash,
                 "active": True,

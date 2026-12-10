@@ -36,6 +36,7 @@ class Application(Base):
     posting_id: Mapped[int | None] = mapped_column(
         ForeignKey("postings.id", ondelete="SET NULL"), unique=True
     )
+    approved_package: Mapped[str | None] = mapped_column(String(64))
     url_hash: Mapped[str] = mapped_column(String(64), unique=True)
     url: Mapped[str] = mapped_column(String(2100))
     company: Mapped[str] = mapped_column(String(300))

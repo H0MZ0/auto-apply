@@ -1,9 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Index, String, UniqueConstraint, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.discovery.revisions import digest, material_digest
 from app.discovery.schema import Internship
 
 
@@ -32,6 +33,18 @@ class Posting(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    material_hash: Mapped[str | None] = mapped_column(String(64))
+    material_version: Mapped[int] = mapped_column(server_default="1")
+
+    def revision(self) -> str:
+        return digest(
+            [
+                self.id,
+                self.material_version,
+                self.material_hash or material_digest(self.internship()),
+            ]
+        )
+
     def internship(self) -> Internship:
         return Internship.model_validate(self.document)
 
@@ -51,6 +64,28 @@ class PostingReview(Base):
 
     url_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     document: Mapped[dict] = mapped_column(JSON)
+    source_revision: Mapped[str | None] = mapped_column(String(64))
     verified_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class PostingHistory(Base):
+    __tablename__ = "posting_history"
+    __table_args__ = (UniqueConstraint("posting_id", "version", name="historical_posting_version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    posting_id: Mapped[int] = mapped_column(ForeignKey("postings.id"))
+    version: Mapped[int]
+    document: Mapped[dict] = mapped_column(JSON)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VerificationHistory(Base):
+    __tablename__ = "verification_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    url_hash: Mapped[str] = mapped_column(String(64))
+    source_revision: Mapped[str | None] = mapped_column(String(64))
+    document: Mapped[dict] = mapped_column(JSON)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
