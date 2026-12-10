@@ -97,6 +97,7 @@ services:
       DISCOVERY_INTERVAL_MINUTES: ${DISCOVERY_INTERVAL_MINUTES:-30}
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
       BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      FOLLOWUP_AFTER_DAYS: ${FOLLOWUP_AFTER_DAYS:-7}
     volumes:
       - backups:/backups
     healthcheck:

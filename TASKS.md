@@ -54,7 +54,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 - [x] T27: Expand authorized Moroccan and international discovery sources.
 - [ ] T28 (live employer-authorized submission pending): Implement permitted online form automation.
-- [ ] T29: Implement follow-up automation.
+- [x] T29: Implement follow-up automation.
 - [ ] T30: Optimize performance, coverage, security and AI usage.
 
 ## Task completion rules

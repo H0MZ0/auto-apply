@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T29
+Current task: T30
 
-Next task: T30
+Next task: Final-verification
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -36,6 +36,7 @@ Next task: T30
 - T26 Add source management, automation controls and integration diagnostics
 - T27 Expand authorized Moroccan and international discovery sources
 - T28 Inspect and prepare employer-authorized Greenhouse forms
+- T29 Prepare persistent follow-up drafts and daily summaries
 
 ## Architecture decisions
 
@@ -81,6 +82,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T29 Thirty-seven backend tests and Vite build passed. PostgreSQL generated one eligible draft, blocked duplicates and suppressed uncertain or replied applications. No message was sent.
 
 - T28 Thirty-six backend tests and Vite build passed. Live Greenhouse GET exposed required questions and blocked unsupported fields. No form was submitted without an authorized employer key.
 

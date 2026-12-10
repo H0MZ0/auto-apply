@@ -1,0 +1,8 @@
+Hello {{ company }} hiring team,
+
+I’m following up on my application for the {{ title }} role. Could you let me know if there is an update on the recruitment process?
+
+Thank you for your time.
+
+Best regards,
+{{ name }}

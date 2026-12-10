@@ -1,6 +1,7 @@
 import { RefreshCw, Upload } from 'lucide-react'
 import { api } from './api'
 import { Button } from './components/ui/button'
+import { FollowUps } from './followups'
 import { useMutation, useResource } from './resources'
 import { localDate } from './types'
 
@@ -32,6 +33,7 @@ export function InboxPage() {
         <p className="text-sm">{item.snippet}</p>
       </li>)}</ul>
     </section>
+    <FollowUps />
     <form className="panel space-y-4" onSubmit={(event) => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)

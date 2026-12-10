@@ -1,0 +1,8 @@
+Bonjour à l’équipe de recrutement de {{ company }},
+
+Je me permets de revenir vers vous au sujet de ma candidature au poste « {{ title }} ». Auriez-vous des nouvelles concernant le processus de recrutement ?
+
+Je vous remercie de votre temps.
+
+Cordialement,
+{{ name }}

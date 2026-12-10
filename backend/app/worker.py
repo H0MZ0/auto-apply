@@ -119,6 +119,25 @@ def main() -> None:
                     max_instances=1,
                     misfire_grace_time=86400,
                 )
+            if scheduler.get_job("followups") is None:
+                scheduler.add_job(
+                    "app.followups:scheduled_followups",
+                    "interval",
+                    minutes=60,
+                    id="followups",
+                    coalesce=True,
+                    max_instances=1,
+                )
+            if scheduler.get_job("daily") is None:
+                scheduler.add_job(
+                    "app.followups:daily_summary",
+                    "cron",
+                    hour=18,
+                    minute=0,
+                    id="daily",
+                    coalesce=True,
+                    max_instances=1,
+                )
             scheduler.resume()
             while not stop.is_set():
                 heartbeat = {"checked_at": datetime.now(UTC)}
