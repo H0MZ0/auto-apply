@@ -17,3 +17,5 @@ credentials/
 private/
 data/
 backups/
+frontend/playwright-report/
+frontend/test-results/

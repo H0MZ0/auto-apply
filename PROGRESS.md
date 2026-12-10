@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T20
+Current task: T21
 
-Next task: T21
+Next task: T22
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -27,6 +27,7 @@ Next task: T21
 - T17 Sync Gmail alerts and classify employer replies
 - T18 Protect private data with owner authentication and add a live dashboard
 - T19 Add audited emergency pause and Telegram notifications
+- T20 Verify the MVP with a clean Compose and Chromium dry-run workflow
 
 ## Architecture decisions
 
@@ -69,6 +70,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T20 Thirty-two backend tests, Ruff, TypeScript, production images, Alembic, one Chromium workflow, and PostgreSQL and worker restart persistence passed. No email was sent.
 
 - T19 Thirty backend tests passed. Live Compose verified authenticated pause and audit persistence and matched Alembic. Telegram delivery was tested with a simulated response.
 
