@@ -29,7 +29,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 ## Phase 4 — Applications
 
-- [ ] T13: Implement application tracking state machine and application history import.
+- [x] T13: Implement application tracking state machine and application history import.
 - [ ] T14: Implement secure Gmail OAuth integration.
 - [ ] T15: Implement dry-run email submission and manual approval workflow.
 - [ ] T16: Implement autonomous application policy, daily limits and idempotency.

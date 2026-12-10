@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.applications.tracking import router as applications_router
 from app.db import get_engine
 from app.discovery.matching import router as matching_router
 from app.discovery.router import router as discovery_router
@@ -13,6 +14,7 @@ app.include_router(profile_router)
 app.include_router(discovery_router)
 app.include_router(matching_router)
 app.include_router(documents_router)
+app.include_router(applications_router)
 
 
 @app.get("/api/health")

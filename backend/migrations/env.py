@@ -1,6 +1,7 @@
 from alembic import context
 
 from app.ai.models import AICache, AIHealth, AIUsage
+from app.applications.models import Application, ApplicationEvent
 from app.db import Base, get_engine, job_table
 from app.discovery.models import CompanySource, Posting, PostingReview
 from app.documents import Document
@@ -8,6 +9,7 @@ from app.profile import CandidateRecord
 
 assert CandidateRecord.metadata is Base.metadata
 assert Document.metadata is Base.metadata
+assert all(model.metadata is Base.metadata for model in (Application, ApplicationEvent))
 assert Posting.metadata is Base.metadata
 assert PostingReview.metadata is Base.metadata
 assert CompanySource.metadata is Base.metadata

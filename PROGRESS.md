@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T13
+Current task: T14
 
-Next task: T14
+Next task: T15
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -20,6 +20,7 @@ Next task: T14
 - T10 Score verified skill fit and provide an eligibility review workflow
 - T11 Generate versioned searchable one-page CVs in English and French
 - T12 Create versioned English and French application drafts
+- T13 Track application state and import historical submissions
 
 ## Architecture decisions
 
@@ -56,6 +57,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T13 Twenty-three backend tests passed. Live PostgreSQL import prevented duplicates across tracked URL variants and existing postings. Alembic check passed.
 
 - T12 Twenty-two backend tests passed, including bilingual PDF extraction and grounding application drafts in verified facts.
 
