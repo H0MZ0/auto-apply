@@ -33,10 +33,13 @@ test('owner workflow persists evidence, documents and one safe application', asy
 
   const listing = await (await page.request.get(`${base}/internships/${id}`)).json()
   expect(listing.match.status).toBe('review')
+  const shell = await page.locator('aside').elementHandle()
   await page.getByRole('link', { name: 'Review queue' }).click()
   await page.getByRole('link', { name: 'Python backend internship' }).click()
   await expect(page.getByRole('heading', { name: 'Verify eligibility' })).toBeVisible()
   await expect(page.getByText('Needs verification', { exact: true })).toBeVisible()
+  expect(await shell!.evaluate(node => node.isConnected)).toBe(true)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Internship details')
   const verified = await call(`/internships/${id}/verification`, 'PUT', {
     evidence_url: 'https://example.org/internship', evidence: 'Synthetic evidence for the integration test.',
     paid: true, duration_months: 5, workplace: 'remote', eligible_countries: ['MA'],

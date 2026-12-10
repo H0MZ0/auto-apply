@@ -3,6 +3,7 @@ import asyncio
 import httpx
 
 from app.auth import Credentials, check_password, password_hash
+from app.db import get_session
 from app.main import app
 
 
@@ -33,3 +34,29 @@ def test_protected_api_rejects_unknown_host_and_public_only_health(monkeypatch):
     assert bad_host.status_code == 400
     assert health.status_code == 200
     assert health.headers["Cache-Control"] == "no-store"
+
+
+def test_local_alias_accepts_only_same_host_origin_and_port(monkeypatch):
+    monkeypatch.setenv("APP_ORIGIN", "http://localhost:8080")
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: None)
+
+    async def request():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8080"
+        ) as client:
+            alias = await client.get("/api/auth/session")
+            rejected_port = await client.get(
+                "/api/auth/session", headers={"Host": "127.0.0.1:9000"}
+            )
+            rejected_origin = await client.post(
+                "/api/auth/login", headers={"Origin": "http://localhost:8080"}, json={}
+            )
+            correct_origin = await client.post(
+                "/api/auth/login", headers={"Origin": "http://127.0.0.1:8080"}, json={}
+            )
+            return [
+                response.status_code
+                for response in (alias, rejected_port, rejected_origin, correct_origin)
+            ]
+
+    assert asyncio.run(request()) == [401, 400, 403, 422]

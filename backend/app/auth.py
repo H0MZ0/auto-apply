@@ -23,6 +23,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 COOKIE = "internship_owner"
 SESSION_DURATION = timedelta(hours=12)
 OPEN_PATHS = {"/api/health", "/api/ready", "/api/auth/login"}
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 
 
 class OwnerSession(Base):
@@ -48,6 +49,18 @@ class Credentials(BaseModel):
 
 def public_origin() -> str:
     return os.getenv("APP_ORIGIN", "http://localhost:8080").rstrip("/")
+
+
+def origin_for_host(host: str) -> str | None:
+    origin = public_origin()
+    configured = urlsplit(origin)
+    if host == configured.netloc.casefold():
+        return origin
+    if configured.scheme == "http" and configured.hostname in {"localhost", "127.0.0.1", "::1"}:
+        port = f":{configured.port}" if configured.port not in {None, 80} else ""
+        if host in {name + port for name in LOOPBACK_HOSTS}:
+            return f"http://{host}"
+    return None
 
 
 def password_hash(password: str, salt: bytes | None = None) -> str:
@@ -88,9 +101,8 @@ async def owner_middleware(request: Request, call_next):
     if not (path == "/api" or path.startswith("/api/")):
         return await call_next(request)
     if path not in {"/api/ready", "/api/health"}:
-        origin = public_origin()
-        netloc = urlsplit(origin).netloc.casefold()
-        if request.headers.get("host", "").casefold() != netloc:
+        origin = origin_for_host(request.headers.get("host", "").casefold())
+        if origin is None:
             return JSONResponse({"detail": "Unknown application host"}, status_code=400)
         if (
             request.method not in {"GET", "HEAD", "OPTIONS"}

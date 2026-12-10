@@ -1,3 +1,4 @@
+import { Loading } from './components/loading'
 import { Plus, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from './api'
@@ -100,5 +101,5 @@ function ProfileForm({ initial }: { initial: Profile }) {
 export function ProfilePage() {
   const result = useResource<Profile>('/profile')
   if (result.error) return <p role="alert" className="notice-error">{result.error}</p>
-  return result.data ? <ProfileForm initial={result.data} /> : <p role="status" className="text-muted-ink">Loading profile…</p>
+  return result.data ? <ProfileForm initial={result.data} /> : <Loading label="Loading profile…" />
 }

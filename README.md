@@ -12,6 +12,8 @@ docker compose up --build -d --wait
 
 For frontend development, use Node.js 24 and uv. Run `uv run uvicorn app.main:app --reload` in `backend/` and `npm ci && npm run dev` in `frontend/`.
 
+For the local HTTP setup, either `http://localhost:8080` or `http://127.0.0.1:8080` can be used to sign in. A public deployment accepts the host configured in `APP_ORIGIN`.
+
 ## Verify changes
 
 ```sh

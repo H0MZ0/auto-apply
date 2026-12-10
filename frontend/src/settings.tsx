@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { Bot, Database, Mail, PauseCircle, Play, Plus, RefreshCw } from 'lucide-react'
 import { api } from './api'
 import { Button } from './components/ui/button'
@@ -56,7 +58,7 @@ export function SourcesPage() {
     <section className="panel">
       <h2 className="section-title">Company boards</h2>
       {sources.error && <p className="notice-error mt-3" role="alert">{sources.error}</p>}
-      {sources.loading && <p className="empty" role="status">Loading sources…</p>}
+      {sources.loading && <Loading label="Loading sources…" />}
       {sources.data?.length === 0 && <p className="empty">No company boards configured.</p>}
       <ul className="mt-2 divide-y divide-edge">{sources.data?.map((source) => <li className="flex flex-wrap items-center justify-between gap-3 py-3"
         key={`${source.kind}-${source.key}`}>
@@ -86,7 +88,7 @@ export function AutomationPage() {
     <section className="panel space-y-4">
       <h2 className="section-title">Application delivery</h2>
       {automation.error && <p className="notice-error" role="alert">{automation.error}</p>}
-      {automation.loading && <p className="empty" role="status">Loading controls…</p>}
+      {automation.loading && <Loading label="Loading controls…" />}
       {controls && <>
         <div className="flex flex-wrap gap-2">
           <span className={`pill ${controls.dry_run ? 'pill-amber' : 'pill-green'}`}>{controls.dry_run ? 'Dry run' : 'Live delivery enabled'}</span>
@@ -127,7 +129,7 @@ export function AutomationPage() {
     <section className="panel">
       <div className="flex justify-between gap-2"><h2 className="section-title">Free inference providers</h2><Bot className="size-4 text-muted-ink" aria-hidden /></div>
       {ai.error && <p className="notice-error mt-3" role="alert">{ai.error}</p>}
-      {ai.loading && <p className="empty" role="status">Loading AI usage…</p>}
+      {ai.loading && <Loading label="Loading AI usage…" />}
       {ai.data && <>
         <p className="mt-3 text-sm text-muted-ink">{ai.data.requests}/{ai.data.daily_limit} requests today · {ai.data.input_limit} input and {ai.data.output_limit} output token limits</p>
         <ul className="mt-2 divide-y divide-edge">{ai.data.providers.map((provider) => <li className="flex justify-between gap-2 py-3 text-sm" key={provider.name}>
@@ -146,14 +148,15 @@ export function SettingsPage() {
   const telegram = useResource<{ configured: boolean; last_sent_at: string | null }>('/system/telegram')
   const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null }>('/system/status')
   const action = useMutation()
-  const callback = new URLSearchParams(window.location.search).get('gmail')
+  const [query] = useSearchParams()
+  const callback = query.get('gmail')
   return <div className="grid gap-4 xl:grid-cols-2">
     <section className="panel space-y-4">
       <div className="flex justify-between"><h2 className="section-title">Gmail</h2><Mail className="size-4 text-muted-ink" aria-hidden /></div>
       {callback === 'connected' && <p className="text-sm" role="status">Google authorization completed.</p>}
       {callback === 'error' && <p className="notice-error" role="alert">Authorization did not complete. Check the configured account and permissions.</p>}
       {gmail.error && <p className="notice-error" role="alert">{gmail.error}</p>}
-      {gmail.loading && <p className="text-sm text-muted-ink" role="status">Checking Gmail connection…</p>}
+      {gmail.loading && <Loading label="Checking Gmail connection…" />}
       {gmail.data && <p className="text-sm text-muted-ink">{gmail.data.connected ? 'Owner mailbox connected.' : gmail.data.configured ? 'Ready for Google authorization.' : 'Set Gmail OAuth configuration on the server to connect.'}</p>}
       {gmail.data?.configured && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
         const { url } = await api<{ url: string }>('/integrations/gmail/authorize', 'POST')
@@ -170,7 +173,7 @@ export function SettingsPage() {
     <section className="panel space-y-4">
       <div className="flex justify-between"><h2 className="section-title">System integrations</h2><Database className="size-4 text-muted-ink" aria-hidden /></div>
       {(telegram.error || system.error) && <p role="alert" className="notice-error">{telegram.error ?? system.error}</p>}
-      {(telegram.loading || system.loading) && <p className="text-sm text-muted-ink" role="status">Checking services…</p>}
+      {(telegram.loading || system.loading) && <Loading label="Checking services…" />}
       {telegram.data && <p className="text-sm">Telegram <span className="pill ml-1">{telegram.data.configured ? 'Configured' : 'Disabled'}</span>
         {telegram.data.last_sent_at && <span className="mt-1 block text-xs text-muted-ink">Last notification {localDate(telegram.data.last_sent_at)}</span>}</p>}
       {system.data && <div className="space-y-3 text-sm">
@@ -187,7 +190,7 @@ export function LogsPage() {
     <div className="flex items-center justify-between gap-2"><h2 className="section-title">Operational events</h2>
       <Button variant="outline" disabled={logs.loading} onClick={logs.reload}><RefreshCw aria-hidden /> Refresh</Button></div>
     {logs.error && <p className="notice-error mt-3" role="alert">{logs.error}</p>}
-    {logs.loading && <p className="empty" role="status">Loading events…</p>}
+    {logs.loading && <Loading label="Loading events…" />}
     {logs.data?.length === 0 && <p className="empty">No operational events recorded.</p>}
     <ul className="mt-3 divide-y divide-edge">{logs.data?.map((event) => <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3">
       <div><p className="text-sm font-medium">{event.detail}</p><p className="text-xs text-muted-ink">{event.category} · {localDate(event.created_at)}</p></div>

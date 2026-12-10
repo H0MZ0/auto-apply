@@ -1,5 +1,7 @@
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Filter, Globe2, ScanSearch, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './api'
 import { Button } from './components/ui/button'
@@ -15,19 +17,29 @@ export function EligibilityBadge({ status }: { status: Eligibility }) {
 const PAGE_SIZE = 25
 
 export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
-  const query = new URLSearchParams(window.location.search)
-  const [search, setSearch] = useState(query.get('q') ?? '')
+  const [query, setQuery] = useSearchParams()
+  const location = useLocation()
+  const search = query.get('q') ?? ''
   const [draft, setDraft] = useState(search)
-  const [status, setStatus] = useState('')
-  const [offset, setOffset] = useState(0)
+  useEffect(() => setDraft(search), [search, reviewOnly])
+  const status = query.get('status') ?? ''
+  const rawOffset = Number(query.get('offset'))
+  const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0
+  function update(changes: Record<string, string>) {
+    const next = new URLSearchParams(query)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    setQuery(next, { preventScrollReset: true })
+  }
   const params = new URLSearchParams({ q: search, limit: String(PAGE_SIZE), offset: String(offset) })
   if (reviewOnly || status) params.set('status', reviewOnly ? 'review' : status)
   const internships = useResource<Listing[]>(`/internships?${params}`)
 
   function applySearch(event: FormEvent) {
     event.preventDefault()
-    setSearch(draft.trim())
-    setOffset(0)
+    update({ q: draft.trim(), offset: '' })
   }
 
   return <section className="panel overflow-hidden p-0">
@@ -43,7 +55,7 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
       {!reviewOnly && <label className="text-sm font-medium">
         Eligibility
         <select className="field" aria-label="Filter by eligibility" value={status}
-          onChange={(event) => { setStatus(event.currentTarget.value); setOffset(0) }}>
+          onChange={(event) => update({ status: event.currentTarget.value, offset: '' })}>
           <option value="">Eligible and review</option>
           <option value="eligible">Eligible</option>
           <option value="review">Needs verification</option>
@@ -53,7 +65,7 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
       <Button type="submit" className="min-h-10"><Filter aria-hidden /> Search</Button>
     </form>
     {internships.error && <p className="notice-error m-4" role="alert">{internships.error}</p>}
-    {internships.loading && <p className="empty px-4" role="status">Loading internships…</p>}
+    {internships.loading && <Loading label="Loading internships…" />}
     {internships.data?.length === 0 && <p className="empty px-4">
       {reviewOnly ? 'No internships are waiting for verification.' : 'No internships match these filters.'}
     </p>}
@@ -62,7 +74,7 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
         <thead><tr><th scope="col">Internship</th><th scope="col">Location</th><th scope="col">Eligibility</th><th scope="col">Score</th></tr></thead>
         <tbody>{internships.data.map((item) => (
           <tr key={item.id}>
-            <td><a className="font-medium hover:text-indigo-600 dark:hover:text-indigo-300" href={`/discover/${item.id}`}>{item.job.title}</a>
+            <td><Link className="font-medium hover:text-indigo-600 dark:hover:text-indigo-300" state={{ reviewOnly, search: location.search }} to={`/discover/${item.id}`}>{item.job.title}</Link>
               <div className="mt-1 text-xs text-muted-ink">{item.job.source.company}</div></td>
             <td className="text-muted-ink">{item.job.workplace === 'remote' ? 'Remote' : item.job.location ?? 'Unverified'}</td>
             <td><EligibilityBadge status={item.match.status} /></td>
@@ -72,8 +84,8 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
       </table>
     </div>}
     <div className="flex justify-end gap-2 border-t border-edge p-4">
-      <Button variant="outline" disabled={!offset || internships.loading} onClick={() => setOffset(offset - PAGE_SIZE)}>Previous</Button>
-      <Button variant="outline" disabled={internships.data?.length !== PAGE_SIZE} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</Button>
+      <Button variant="outline" disabled={!offset || internships.loading} onClick={() => update({ offset: offset > PAGE_SIZE ? String(offset - PAGE_SIZE) : '' })}>Previous</Button>
+      <Button variant="outline" disabled={internships.data?.length !== PAGE_SIZE} onClick={() => update({ offset: String(offset + PAGE_SIZE) })}>Next</Button>
     </div>
   </section>
 }
@@ -136,6 +148,13 @@ function VerifyForm({ listing, onSave }: { listing: Listing; onSave: (next: List
 }
 
 export function ListingPage({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const fetched = useResource<Listing>(`/internships/${id}`)
   const [updated, setUpdated] = useState<Listing>()
   const [error, setError] = useState('')
@@ -154,7 +173,7 @@ export function ListingPage({ id }: { id: string }) {
         if (!next.match.analysis) setNotice('Deterministic match shown. No free AI analysis was available.')
       } else {
         const application = await api<Application>('/applications', 'POST', { posting_id: Number(id) })
-        window.location.assign(`/applications?id=${application.id}`)
+        if (mounted.current) void navigate(`/applications?id=${application.id}`)
       }
     } catch (err) {
       setError(errorText(err))
@@ -164,10 +183,11 @@ export function ListingPage({ id }: { id: string }) {
   }
 
   if (fetched.error) return <p className="notice-error" role="alert">{fetched.error}</p>
-  if (!listing) return <p role="status" className="text-muted-ink">Loading internship…</p>
+  if (!listing) return <Loading label="Loading internship…" />
   const { job, match } = listing
   return <div className="space-y-4">
-    <Button asChild variant="ghost"><a href="/discover"><ArrowLeft aria-hidden /> Discover</a></Button>
+    <Button asChild variant="ghost"><Link to={{ pathname: state?.reviewOnly ? '/review' : '/discover', search: state?.search }}>
+      <ArrowLeft aria-hidden /> {state?.reviewOnly ? 'Review queue' : 'Discover'}</Link></Button>
     <section className="panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-sm text-muted-ink">{job.source.company}</p><h2 className="mt-1 text-xl font-semibold">{job.title}</h2></div>

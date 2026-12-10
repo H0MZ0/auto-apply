@@ -1,3 +1,5 @@
+import { Link, useSearchParams } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { FileDown, FileText, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from './api'
@@ -9,7 +11,7 @@ type Draft = { subject: string; body: string }
 const documentNames = { cv: 'CV', email: 'Application email', cover_letter: 'Cover letter' }
 
 export function StudioPage() {
-  const query = new URLSearchParams(window.location.search)
+  const [query] = useSearchParams()
   const posting = query.get('posting')
   const listings = useResource<Listing[]>('/internships?limit=75')
   const documents = useResource<DocumentVersion[]>(posting ? `/documents?posting_id=${posting}` : '/documents')
@@ -47,13 +49,13 @@ export function StudioPage() {
       {listings.error && <p className="notice-error" role="alert">{listings.error}</p>}
       {mutation.notice && <p className="text-sm text-muted-ink" role="status">{mutation.notice}</p>}
       <Button disabled={mutation.busy}><Plus aria-hidden /> Generate</Button>
-      <Button asChild variant="ghost" className="ml-2"><a href="/profile">Edit verified facts</a></Button>
+      <Button asChild variant="ghost" className="ml-2"><Link to="/profile">Edit verified facts</Link></Button>
     </form>
     <div className="grid gap-4 xl:grid-cols-[minmax(17rem,.7fr)_1.3fr]">
       <section className="panel">
         <h2 className="section-title">Saved versions</h2>
         {documents.error && <p role="alert" className="notice-error mt-3">{documents.error}</p>}
-        {documents.loading && <p className="empty" role="status">Loading documents…</p>}
+        {documents.loading && <Loading label="Loading documents…" />}
         {documents.data?.length === 0 && <p className="empty">No documents have been generated.</p>}
         <ul className="mt-3 divide-y divide-edge">{documents.data?.map((item) => <li key={item.id}>
           <button type="button" className="flex w-full items-start gap-3 rounded-lg p-3 text-left hover:bg-muted"
@@ -72,7 +74,7 @@ export function StudioPage() {
         {!selected && <p className="empty">Choose a saved document.</p>}
         {selected?.kind === 'cv' && <iframe title="Generated CV preview" className="mt-4 h-[65vh] w-full rounded-lg border border-edge"
           src={`/api/documents/${selected.id}/content`} />}
-        {draft.loading && <p className="empty" role="status">Loading draft…</p>}
+        {draft.loading && <Loading label="Loading draft…" />}
         {draft.error && <p className="notice-error mt-3" role="alert">{draft.error}</p>}
         {draft.data && <article className="mt-4 align-top text-sm whitespace-pre-wrap">
           <h3 className="mb-3 font-semibold">{draft.data.subject}</h3><div>{draft.data.body}</div></article>}

@@ -78,6 +78,10 @@ Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base ima
 
 ## Test results
 
+- Navigation follow-up. Ordinary internal links reloaded the document, rechecked the session and reapplied the theme. React Router now keeps the shell mounted, the theme loads before React, and owner-scoped queries reuse recent results. Four Chromium tests passed against the production Compose build, covering all eleven pages, document and session request counts, history, direct URLs, refresh, theme colors, filters, canceled reads, expired sessions and the existing dry-run workflow.
+
+- Local owner login accepts both loopback addresses on the configured HTTP port. The regression test verifies that requests from a different port or an Origin that differs from the request host are rejected.
+
 - Final verification passed 38 backend tests, five T00 tests, Ruff, TypeScript, Vite, and one Chromium production Compose workflow. Fresh and existing PostgreSQL schemas matched Alembic. Restart recovered the worker and preserved application state. npm audit reported zero vulnerabilities. PostgreSQL permitted one inference across concurrent identical requests and reused the cached result.
 - T29 Thirty-seven backend tests and Vite build passed. PostgreSQL generated one eligible draft, blocked duplicates and suppressed uncertain or replied applications. No message was sent.
 - T28 Thirty-six backend tests and Vite build passed. Live Greenhouse GET exposed required questions and blocked unsupported fields. No form was submitted without an authorized employer key.

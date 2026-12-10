@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
 export function errorText(error: unknown) {
@@ -6,22 +7,16 @@ export function errorText(error: unknown) {
 }
 
 export function useResource<T>(path: string | null) {
-  const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<{ path: string; revision: number; data?: T; error?: string }>()
-  useEffect(() => {
-    if (!path) return
-    let current = true
-    api<T>(path).then((data) => {
-      if (current) setResult({ path, revision, data })
-    }).catch((err) => {
-      if (current) setResult({ path, revision, error: errorText(err) })
-    })
-    return () => { current = false }
-  }, [path, revision])
-  const selected = result?.path === path ? result : undefined
-  const loading = Boolean(path && selected?.revision !== revision)
-  return { data: selected?.data, error: loading ? undefined : selected?.error, loading,
-           reload: () => setRevision((value) => value + 1) }
+  const result = useQuery({
+    queryKey: ['resource', path],
+    queryFn: path === null ? skipToken : ({ signal }) => api<T>(path, 'GET', undefined, signal),
+  })
+  return {
+    data: result.data,
+    error: result.error ? errorText(result.error) : undefined,
+    loading: result.isLoading,
+    reload: () => { void result.refetch() },
+  }
 }
 
 export function useMutation() {

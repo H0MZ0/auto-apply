@@ -1,3 +1,5 @@
+import { Link, useSearchParams } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { ArrowUpRight, ClipboardCheck, Mail, PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { api } from './api'
@@ -44,8 +46,8 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
     </div>
     {item.recipient && <p className="text-sm text-muted-ink">Recruitment address {item.recipient}</p>}
     {item.posting_id && <div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline"><a href={`/studio?posting=${item.posting_id}`}><PencilLine aria-hidden /> Open CV Studio</a></Button>
-      <Button asChild variant="ghost"><a href={`/discover/${item.posting_id}`}>View internship <ArrowUpRight aria-hidden /></a></Button>
+      <Button asChild variant="outline"><Link to={`/studio?posting=${item.posting_id}`}><PencilLine aria-hidden /> Open CV Studio</Link></Button>
+      <Button asChild variant="ghost"><Link to={`/discover/${item.posting_id}`}>View internship <ArrowUpRight aria-hidden /></Link></Button>
     </div>}
     {item.posting_id && ['draft', 'pending_review', 'dry_run'].includes(item.status) && <form className="grid gap-3 rounded-lg border border-edge p-4 md:grid-cols-2"
       onSubmit={(event) => {
@@ -100,7 +102,7 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
     {action.notice && <p className="text-sm text-muted-ink" role="status">{action.notice}</p>}
     <div><h3 className="section-title">Application history</h3>
       {events.error && <p className="notice-error mt-2" role="alert">{events.error}</p>}
-      {events.loading && <p role="status" className="empty">Loading history…</p>}
+      {events.loading && <Loading label="Loading history…" />}
       <ol className="mt-2 space-y-3">{events.data?.map((event, index) => <li className="border-l border-edge pl-3" key={index}>
         <p className="text-sm font-medium">{event.detail}</p><p className="text-xs text-muted-ink">{localDate(event.created_at)} · {event.actor}</p>
       </li>)}</ol>
@@ -110,12 +112,13 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
 
 export function ApplicationsPage() {
   const applications = useResource<Application[]>('/applications?limit=200')
-  const [id, setId] = useState<number>(() => Number(new URLSearchParams(window.location.search).get('id')))
+  const [query, setQuery] = useSearchParams()
+  const id = Number(query.get('id'))
   const history = useMutation()
   const selected = applications.data?.find((item) => item.id === id)
   return <div className="space-y-5">
     {applications.error && <p className="notice-error" role="alert">{applications.error}</p>}
-    {applications.loading && <p role="status" className="text-sm text-muted-ink">Loading applications…</p>}
+    {applications.loading && <Loading label="Loading applications…" />}
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {lanes.map((lane) => {
         const entries = applications.data?.filter((item) => lane.states.includes(item.status))
@@ -124,7 +127,7 @@ export function ApplicationsPage() {
           {entries?.length === 0 && <p className="text-xs text-muted-ink">No applications</p>}
           <ul className="space-y-2">{entries?.map((item) => <li key={item.id}>
             <button type="button" aria-pressed={id === item.id} className="w-full rounded-lg border border-edge bg-panel p-3 text-left hover:border-indigo-400"
-              onClick={() => setId(item.id)}><span className="block text-sm font-semibold">{item.title}</span>
+              onClick={() => setQuery({ id: String(item.id) }, { preventScrollReset: true })}><span className="block text-sm font-semibold">{item.title}</span>
               <span className="mt-1 block text-xs text-muted-ink">{item.company}</span>
               <span className={`pill mt-2 capitalize ${item.status === 'uncertain' ? 'pill-amber' : ''}`}>{statusName(item.status)}</span>
             </button>

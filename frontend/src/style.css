@@ -29,6 +29,7 @@
     --muted-ink: #aab1c9;
     --edge: #2b2f40;
   }
+  html { @apply bg-canvas; scrollbar-gutter: stable; }
   body { @apply bg-canvas text-ink antialiased; }
   a:focus-visible { @apply outline-2 outline-offset-2 outline-indigo-500; }
 }

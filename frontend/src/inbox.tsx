@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { RefreshCw, Upload } from 'lucide-react'
 import { api } from './api'
 import { Button } from './components/ui/button'
@@ -22,11 +24,11 @@ export function InboxPage() {
       </div>
       {(inbox.error || sync.error) && <p className="notice-error mt-3" role="alert">{inbox.error ?? sync.error}</p>}
       {sync.notice && <p className="mt-3 text-sm text-muted-ink" role="status">{sync.notice}</p>}
-      {inbox.loading && <p className="empty" role="status">Loading replies…</p>}
+      {inbox.loading && <Loading label="Loading replies…" />}
       {inbox.data?.length === 0 && <p className="empty">No employer replies found in tracked Gmail threads.</p>}
       <ul className="mt-3 divide-y divide-edge">{inbox.data?.map((item) => <li key={item.gmail_id} className="space-y-2 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <a className="font-medium hover:text-indigo-600" href={`/applications?id=${item.application_id}`}>{item.subject || 'Employer reply'}</a>
+          <Link className="font-medium hover:text-indigo-600" to={`/applications?id=${item.application_id}`}>{item.subject || 'Employer reply'}</Link>
           <span className="pill capitalize">{item.kind}</span>
         </div>
         <p className="text-xs text-muted-ink">{item.sender} · {localDate(item.received_at)}</p>

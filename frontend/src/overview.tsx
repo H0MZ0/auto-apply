@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { Loading } from './components/loading'
 import { ArrowRight, BriefcaseBusiness, CalendarCheck, ClipboardCheck, Globe2, Search } from 'lucide-react'
 import { useResource } from './resources'
 import { type Listing, statusName } from './types'
@@ -14,7 +16,7 @@ type Overview = {
 export function OverviewPage() {
   const { data, error, loading } = useResource<Overview>('/overview')
   if (error) return <p role="alert" className="notice-error">{error}</p>
-  if (loading || !data) return <p role="status" className="text-muted-ink">Loading overview…</p>
+  if (loading || !data) return <Loading label="Loading overview…" />
   const total = Object.values(data.applications).reduce((a, b) => a + b, 0)
   const metrics = [
     { label: 'Eligible internships', value: data.eligible, icon: BriefcaseBusiness },
@@ -40,7 +42,7 @@ export function OverviewPage() {
             <ul className="mt-3 divide-y divide-edge">{data.recent.map((item) => (
               <li className="flex items-center justify-between gap-4 py-3" key={item.id}>
                 <div className="min-w-0">
-                  <a className="block truncate text-sm font-medium hover:text-indigo-600" href={`/discover/${item.id}`}>{item.job.title}</a>
+                  <Link className="block truncate text-sm font-medium hover:text-indigo-600" to={`/discover/${item.id}`}>{item.job.title}</Link>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-ink">
                     {item.job.source.company}
                     {item.job.workplace === 'remote' && <><Globe2 className="size-3" aria-hidden /> Remote</>}
