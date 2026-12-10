@@ -78,7 +78,7 @@ def queue_recent(session: Session) -> None:
 
     profile = read_profile(session)
     for posting in session.scalars(
-        distinct_postings()
+        distinct_postings(candidates_only=True)
         .where(Posting.first_seen_at >= cutoff, Posting.active.is_(True))
         .order_by(Posting.id.desc())
         .limit(200)

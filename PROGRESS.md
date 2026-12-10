@@ -1,10 +1,10 @@
 # Project Progress
 
-Current phase: Phase 2
+Current phase: Phase 7
 
-Current task: T30
+Current task: Implementation and local verification complete
 
-Next task: Final-verification
+Next task: Live integration validation when credentials and deployment authorization are available.
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -37,8 +37,13 @@ Next task: Final-verification
 - T27 Expand authorized Moroccan and international discovery sources
 - T28 Inspect and prepare employer-authorized Greenhouse forms
 - T29 Prepare persistent follow-up drafts and daily summaries
+- T30 Index internship candidates, retain explicit evidence, make job schedules configurable and prevent concurrent duplicate inference.
 
 ## Architecture decisions
+
+- PostgreSQL owns listing identities, reviews, application audit history, versioned PDFs, owner sessions, AI budgets and backup metadata. Caddy serves React and routes the private API. APScheduler holds a PostgreSQL lease and persists job schedules.
+- Candidate and application documents use verified facts and templates. AI can explain a deterministic match. Autonomous delivery requires owner authorization, verified eligibility, current documents, a published recipient and an available budget. Uncertain delivery remains terminal for automation.
+- Greenhouse form delivery is opt-in per authorized board and keeps unknown or legal answers with the owner. Follow-up schedules create reviewable drafts.
 
 ### T00 findings (2026-12-10)
 
@@ -56,26 +61,16 @@ Next task: Final-verification
 
 ## Required credentials
 
-Greenhouse form submission needs a Job Board API key issued or explicitly authorized by the employer for the configured board. Public form inspection is live-tested. Live form submission remains unverified.
-
-
-Telegram delivery requires a bot token and the owner’s private chat ID. Emergency pause and audit storage passed locally. Telegram API behavior was tested with simulated responses.
-
-
-Live Gmail OAuth needs an authorized Google Cloud Web OAuth client, registered callback URL, owner mailbox, and a Fernet encryption key. The callback, refresh path, account binding and encrypted storage are implemented. No account grant was available to verify live.
-
-
-Optional hosted AI requires an OpenRouter key or a Gemini key plus a Google OAuth token permitted to look up that key and read its project billing status. Gemini checks that billing is disabled before inference. Hosted routes remain unverified against owner credentials.
-
-
-Gmail automatic alert sync requires owner OAuth authorization when T14 is integrated. T06 accepts owner-imported RFC822 messages and has verified live ATS scanning.
-
-
-No external credentials are needed for the foundation.
+- Base deployment requires `POSTGRES_PASSWORD` and `OWNER_PASSWORD_HASH`. Enter verified candidate facts and configure authorized boards after signing in.
+- T14, T16 and T17 require a Google Cloud Web OAuth client, registered callback URL, owner mailbox authorization and a Fernet encryption key. T06 owner-imported email works independently.
+- T19 requires a Telegram bot token and the owner’s private chat ID. The pause and audit path is verified locally.
+- T21 requires an accessible OCI VM, DNS and explicit deployment authorization.
+- T28 requires an employer-authorized Greenhouse Job Board API key for the configured board and a supported form. Public form inspection is verified.
+- Optional OpenRouter and Gemini require provider keys. Gemini also requires a Google OAuth token with key lookup and project billing read permissions. Hosted API calls remain unverified. Backups require an age public recipient and an offline recovery identity.
 
 ## Known bugs
 
-None identified in completed tasks.
+The host WeasyPrint install warns that a future version requires HarfBuzz Subset. The production Docker image includes that library. Native ARM64 images and live ACME issuance still need deployment verification.
 
 ## Deployment status
 
@@ -83,62 +78,35 @@ Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base ima
 
 ## Test results
 
+- Final verification passed 38 backend tests, five T00 tests, Ruff, TypeScript, Vite, and one Chromium production Compose workflow. Fresh and existing PostgreSQL schemas matched Alembic. Restart recovered the worker and preserved application state. npm audit reported zero vulnerabilities. PostgreSQL permitted one inference across concurrent identical requests and reused the cached result.
 - T29 Thirty-seven backend tests and Vite build passed. PostgreSQL generated one eligible draft, blocked duplicates and suppressed uncertain or replied applications. No message was sent.
-
 - T28 Thirty-six backend tests and Vite build passed. Live Greenhouse GET exposed required questions and blocked unsupported fields. No form was submitted without an authorized employer key.
-
 - T27 Thirty-four backend tests and Vite build passed. Live Ashby and SmartRecruiters returned 31 international Ashby, 18 international SmartRecruiters and 3 Morocco-filtered postings.
-
 - T26 Backend tests, Vite production build and Chromium workflow passed. Browser verified persisted emergency pause, AI usage panel and operational audit log.
-
 - T25 TypeScript and production build passed. Chromium verified real Kanban audit history and versioned PDF preview through the CV Studio.
-
 - T24 TypeScript and production build passed. Chromium navigated from the real review queue to the matching and evidence screen within the clean Compose workflow.
-
 - T23 Backend checks, production Vite build and Chromium passed, including responsive layout, theme switching and the real dry-run workflow.
-
 - T22 Compose created an age-encrypted backup and restored it to a separate database. Restored data persisted, owner sessions were cleared, and live delivery was paused. Backend tests and Alembic passed.
-
 - T21 Production Compose and Caddy validated. Local TLS, secure cookies, and AMD64 and ARM64 base image manifests passed. No OCI resources were created.
-
 - T20 Thirty-two backend tests, Ruff, TypeScript, production images, Alembic, one Chromium workflow, and PostgreSQL and worker restart persistence passed. No email was sent.
-
 - T19 Thirty backend tests passed. Live Compose verified authenticated pause and audit persistence and matched Alembic. Telegram delivery was tested with a simulated response.
-
 - T18 Backend tests, frontend typecheck and production build passed. Compose verified unauthenticated and cross-origin denial, owner sign-in, authenticated access, logout and Alembic schema.
-
 - T17 Twenty-nine backend tests passed, including conservative bilingual reply classification and allowlisted email alert URLs. Live mailbox sync requires owner OAuth.
-
 - T16 Twenty-seven backend tests passed. Live PostgreSQL with a mocked Gmail timeout recorded one attempt and blocked a retry. No real Gmail submission was attempted.
-
 - T15 Twenty-five backend tests passed. Compose verified persisted document selection, owner approval, stable MIME preview and audit history. No email was sent.
-
 - T14 Twenty-four backend tests passed. OAuth account binding, single-use state and encrypted tokens passed with simulated Google responses. No real OAuth exchange or email send was performed.
-
 - T13 Twenty-three backend tests passed. Live PostgreSQL import prevented duplicates across tracked URL variants and existing postings. Alembic check passed.
-
 - T12 Twenty-two backend tests passed, including bilingual PDF extraction and grounding application drafts in verified facts.
-
 - T11 Twenty-one backend tests passed. Production Compose generated and downloaded a one-page French PDF with extractable text. Host WeasyPrint reports a HarfBuzz subset deprecation warning; the image includes that library.
-
 - T10 Eighteen backend tests passed. Live Compose returned review status, recorded evidence, enabled eligible analysis and passed Alembic check.
-
 - T09 Seventeen backend tests passed. Live local llama.cpp and PostgreSQL concurrent budget and caching checks passed. Gemini and OpenRouter are awaiting credentials for live testing.
-
 - T08 Fifteen backend tests passed. Local Compose migrated the job store and preserved the discovery next-run time across a worker restart.
-
 - T07 Fourteen backend tests passed. AMD64 Compose migrated and backfilled 547 existing postings. PostgreSQL and Alembic schema matched.
-
 - T06 Eleven backend tests passed. Compose verified a live board scan, email import, source identity deduplication and Alembic metadata.
-
 - T05 Nine backend tests passed. Live feeds normalized 546 Greenhouse postings and 309 Lever postings. Lever EU parsing and pagination were tested locally.
-
 - T04 Seven backend tests passed, including unknown eligibility and source URL validation. Offline migration generation passed.
-
 - T03 Three backend tests passed. A live PostgreSQL API round-trip and Alembic metadata check passed.
-
 - T02 Live AMD64 Compose migration, readiness, and PostgreSQL restart persistence passed. Backend tests, lint and offline migration generation passed.
-
 - T01 backend health test, Ruff, TypeScript, Vite production build and AMD64 Compose build/start passed. Caddy served the HTML and proxied the real health endpoint.
 
 - `python3 -m unittest -v experiments.test_t00_local_match` passed all five tests.

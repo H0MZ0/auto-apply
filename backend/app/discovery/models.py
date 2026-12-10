@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, String, UniqueConstraint, func
+from sqlalchemy import JSON, DateTime, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -13,6 +13,7 @@ class Posting(Base):
         UniqueConstraint(
             "source_kind", "source_key", "external_id", name="posting_source_identity"
         ),
+        Index("ix_postings_active_candidate", "active", "internship_candidate", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -22,6 +23,7 @@ class Posting(Base):
     canonical_url: Mapped[str] = mapped_column(String(2100))
     url_hash: Mapped[str] = mapped_column(String(64), index=True)
     active: Mapped[bool]
+    internship_candidate: Mapped[bool] = mapped_column(default=True)
     document: Mapped[dict] = mapped_column(JSON)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

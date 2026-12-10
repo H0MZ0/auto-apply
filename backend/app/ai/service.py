@@ -3,13 +3,15 @@ import os
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from secrets import token_hex
 from zoneinfo import ZoneInfo
 
 import httpx
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.ai.models import AICache, AIHealth, AIUsage
+from app.ai.models import AICache, AIClaim, AIHealth, AIUsage
 from app.ai.providers import ProviderUnavailable, providers, validate_payload
 
 
@@ -60,6 +62,26 @@ def record_health(session: Session, provider: str, status: str) -> None:
     )
 
 
+def claim_request(session: Session, key: str, owner: str) -> bool:
+    now = datetime.now(UTC)
+    values = {"owner": owner, "expires_at": now + timedelta(minutes=3)}
+    stmt = insert(AIClaim).values(key=key, **values)
+    return (
+        session.scalar(
+            stmt.on_conflict_do_update(
+                index_elements=[AIClaim.key],
+                set_=values,
+                where=AIClaim.expires_at <= now,
+            ).returning(AIClaim.key)
+        )
+        is not None
+    )
+
+
+def release_claim(session: Session, key: str, owner: str) -> None:
+    session.execute(delete(AIClaim).where(AIClaim.key == key, AIClaim.owner == owner))
+
+
 def infer(
     session: Session,
     *,
@@ -91,7 +113,23 @@ def infer(
             health = session.get(AIHealth, provider.name)
             if health and health.retry_at and health.retry_at > datetime.now(UTC):
                 continue
-            if not daily_limit or not reserve_request(session, provider.name, daily_limit):
+            if not daily_limit:
+                continue
+            owner = token_hex(16)
+            if not claim_request(session, key, owner):
+                session.rollback()
+                return None
+            # Another worker may have populated the cache while this request acquired its lease.
+            if cached := session.get(AICache, key, populate_existing=True):
+                try:
+                    result = validate(cached.response)
+                except ValueError:
+                    session.delete(cached)
+                else:
+                    release_claim(session, key, owner)
+                    session.commit()
+                    return result
+            if not reserve_request(session, provider.name, daily_limit):
                 continue
             try:
                 raw_result = provider.infer(client, instructions, raw, schema, output_limit)
@@ -116,7 +154,9 @@ def infer(
                     insert(AICache).values(key=key, response=result).on_conflict_do_nothing()
                 )
                 record_health(session, provider.name, "healthy")
+                release_claim(session, key, owner)
                 session.commit()
                 return result
+            release_claim(session, key, owner)
             session.commit()
     return None

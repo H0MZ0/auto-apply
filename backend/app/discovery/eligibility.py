@@ -11,7 +11,7 @@ INTERNSHIP = re.compile(r"\b(?:intern(?:ship)?s?|stage|stagiaire|pfe|trainee|co[
 TECHNICAL = re.compile(
     r"\b(?:software|logiciel|developer|developpe\w*|backend|front[- ]?end|full[- ]?stack|"
     r"devops|cloud|systems?|systemes?|python|java|informatique|mobile|"
-    r"data|donnees|ai|ia|machine learning|automation|engineering|ingenierie)\b"
+    r"data|donnees|ai|ia|machine learning|automation|engineering|ingenierie|qa|sre|cybersecurity|networking|reseaux)\b"
 )
 SENIOR = re.compile(r"\b(?:senior|staff|principal|director|directeur|manager)\b")
 FRAUD_RISK = re.compile(
@@ -51,6 +51,15 @@ class Eligibility:
         return "review" if self.review else "eligible"
 
 
+def internship_candidate(job: Internship) -> bool:
+    return bool(INTERNSHIP.search(fold(job.title))) or job.evidence.get(
+        "employment_type", ""
+    ).casefold() in {
+        "intern",
+        "internship",
+    }
+
+
 def assess(job: Internship, preferences: Preferences, *, active: bool = True) -> Eligibility:
     result = Eligibility()
     title = fold(job.title)
@@ -60,9 +69,9 @@ def assess(job: Internship, preferences: Preferences, *, active: bool = True) ->
         result.rejected.append("Excluded employer")
     if not active or (job.expires_at and job.expires_at <= datetime.now(UTC)):
         result.rejected.append("Listing expired or removed")
-    if not INTERNSHIP.search(title) or SENIOR.search(title):
+    if not internship_candidate(job) or SENIOR.search(title):
         result.rejected.append("Title does not describe an internship")
-    elif not TECHNICAL.search(title):
+    elif not (TECHNICAL.search(title) or re.search(r"\bIT\b", job.title)):
         if TECHNICAL.search(description):
             result.review.append("Confirm the internship is a technical role")
         else:
@@ -88,7 +97,10 @@ def assess(job: Internship, preferences: Preferences, *, active: bool = True) ->
     elif job.workplace in {"onsite", "hybrid"}:
         if not job.location:
             result.review.append("Verify the workplace city")
-        elif not any(fold(city) == fold(job.location) for city in preferences.onsite_cities):
+        elif not any(
+            fold(city) == fold(job.location).split(",", 1)[0].strip()
+            for city in preferences.onsite_cities
+        ):
             result.rejected.append("Workplace city is outside the allowed list")
     else:
         result.review.append("Verify workplace and location")

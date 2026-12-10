@@ -196,14 +196,23 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
         raise HTTPException(409, "This application is not approved or has already been attempted")
     cv, draft = application_materials(session, item)
     listing = get_listing(item.posting_id, session)
+    verification = listing.verification
+    owner_verified = bool(
+        verification
+        and verification.paid is True
+        and verification.duration_months
+        and (
+            verification.workplace == "remote"
+            and verification.eligible_countries
+            or verification.workplace in {"onsite", "hybrid"}
+            and verification.location
+        )
+    )
     if (
         listing.match.status != "eligible"
         or listing.job.paid is not True
         or (listing.job.duration_months or 0) < 4
-        or (
-            automatic
-            and (listing.verification is None or listing.match.score < policy.minimum_score)
-        )
+        or (automatic and (not owner_verified or listing.match.score < policy.minimum_score))
     ):
         raise HTTPException(
             422, "Application does not meet verified eligibility or score requirements"

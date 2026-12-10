@@ -246,7 +246,7 @@ def deliver_form(
             )
             response.raise_for_status()
             body = response.json()
-            receipt = body.get("application_id", body.get("id"))
+            receipt = body.get("application_id")
             if isinstance(receipt, (str, int)) and IDENTIFIER.fullmatch(str(receipt)):
                 evidence = str(receipt)
     except (httpx.HTTPError, ValueError, TypeError, AttributeError):

@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.discovery.ats import ATS_ADAPTERS
-from app.discovery.eligibility import canonical_url
+from app.discovery.eligibility import canonical_url, internship_candidate
 from app.discovery.models import CompanySource, Posting
 from app.discovery.schema import Internship, SourceSpec
 
@@ -28,6 +28,7 @@ def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
             "canonical_url": normalized,
             "url_hash": sha256(normalized.encode()).hexdigest(),
             "active": True,
+            "internship_candidate": internship_candidate(job),
         }
     values = list(rows.values())
     ids = []
@@ -40,6 +41,7 @@ def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
                 "canonical_url": statement.excluded.canonical_url,
                 "url_hash": statement.excluded.url_hash,
                 "active": True,
+                "internship_candidate": statement.excluded.internship_candidate,
                 "last_seen_at": datetime.now(UTC),
             },
         ).returning(Posting.id)
@@ -94,7 +96,7 @@ def enabled_sources(session: Session) -> list[tuple[str, str]]:
     ]
 
 
-def distinct_postings():
+def distinct_postings(*, candidates_only: bool = False):
     ranked = select(
         Posting.id,
         func.row_number()
@@ -103,5 +105,8 @@ def distinct_postings():
             order_by=(Posting.active.desc(), Posting.id),
         )
         .label("source_rank"),
-    ).subquery()
+    )
+    if candidates_only:
+        ranked = ranked.where(Posting.internship_candidate.is_(True))
+    ranked = ranked.subquery()
     return select(Posting).join(ranked, ranked.c.id == Posting.id).where(ranked.c.source_rank == 1)

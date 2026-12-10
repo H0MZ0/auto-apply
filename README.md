@@ -20,7 +20,7 @@ For frontend development, use Node.js 24 and uv. Run `uv run uvicorn app.main:ap
 docker compose config --quiet
 ```
 
-For the full local dry-run check, install Chromium with `(cd frontend && npx playwright install chromium)` and run `./scripts/check-e2e.sh`. It creates and removes its own Compose stack and uses fresh synthetic data.
+For the full local dry-run check, install Chromium and its OS dependencies with `(cd frontend && npx playwright install --with-deps chromium)` and run `./scripts/check-e2e.sh`. It creates and removes its own Compose stack and uses fresh synthetic data.
 
 ## Deploy to Oracle Cloud
 
@@ -52,3 +52,11 @@ Restore creates a separate database on the existing PostgreSQL service. Review t
 Configure a public company board under **Sources**. Supported providers are Greenhouse, Lever, Lever EU, Ashby, and SmartRecruiters. **SmartRecruiters Morocco** limits results to Morocco and queries in French and English. For example, the Morocco board identifier `Mazars` and international identifiers `Devoteam` (SmartRecruiters) and `linear` (Ashby) returned live listings during verification. The eligibility rules still govern what enters the matching and review queues. [SmartRecruiters public Posting API](https://developers.smartrecruiters.com/docs/posting-api) · [Ashby public Job Posting API](https://developers.ashbyhq.com/docs/public-job-posting-api)
 
 Greenhouse form inspection is available from a tracked Greenhouse application. Live submission requires written employer authorization to use that board’s Job Board API, `GREENHOUSE_AUTHORIZED_BOARD`, and its `GREENHOUSE_BOARD_API_KEY`. Keep `DRY_RUN=true` until that is confirmed. Mandatory questions outside verified candidate identity and CV fields, along with compliance fields, require manual completion. [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
+
+## Application safety
+
+Delivery starts in dry-run mode. Create a candidate profile with verified facts, configure a source, and work through the review queue. From an application card, choose the CV and email versions, verify the recruiting address against its source, and run the dry run. Review the exact recipient, draft and attachment in the preview.
+
+To enable owner-approved Gmail sending, connect Gmail, set `DRY_RUN=false`, restart the stack, then approve and use **Send live email** on the specific application. To also authorize autonomous delivery, set `AUTO_APPLY_ENABLED=true`, restart, and enter **ENABLE AUTONOMOUS APPLICATIONS** on the Automation page. It requires owner-verified eligibility, a published recruitment destination, current documents, a score of at least 90, and available daily attempts. Emergency pause applies to future attempts. Check Gmail Sent after uncertain delivery and resolve it manually.
+
+Optional inference is limited to configured free providers. Gemini requires an API key and a Google OAuth token with permission to look up the key and verify billing is disabled for its project. OpenRouter uses its free router. To opt in to scheduled analysis, set `AI_BACKGROUND_ENABLED=true`. Check `.env.example` for request budgets and job schedules. ChatGPT subscription inference remains disabled pending verified access for the private deployment.

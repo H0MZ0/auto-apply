@@ -62,3 +62,31 @@ def test_duplicate_selection_prefers_active_source_and_keeps_distinct_urls():
             )
         session.commit()
         assert {posting.id for posting in session.scalars(distinct_postings())} == {2, 3}
+
+
+def test_explicit_french_eligibility_is_evidence_and_ambiguous_claims_stay_unknown():
+    from app.discovery.evidence import derive_evidence
+
+    known = derive_evidence(
+        job(
+            paid=None,
+            duration_months=None,
+            workplace=None,
+            eligible_countries=None,
+            description="Stage rémunéré. Durée: 5 mois. Télétravail depuis le Maroc.",
+        )
+    )
+    assert known.paid and known.duration_months == 5
+    assert known.eligible_countries == ["MA"]
+    assert assess(known, Preferences()).status == "eligible"
+
+    unknown = derive_evidence(
+        job(
+            paid=None,
+            duration_months=None,
+            workplace="remote",
+            eligible_countries=None,
+            description="Not a paid internship. Duration: 4–6 months. Remote from Morocco except for this position.",
+        )
+    )
+    assert unknown.paid is unknown.duration_months is unknown.eligible_countries is None

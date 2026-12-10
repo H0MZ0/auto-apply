@@ -1,14 +1,21 @@
+import os
 import re
 from datetime import UTC, datetime
+from heapq import nlargest
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field, HttpUrl, StringConstraints
-from sqlalchemy import String, cast, or_
+from sqlalchemy import String, cast, delete, or_
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
+from app.ai.models import AIClaim
+from app.ai.providers import providers
 from app.ai.service import infer
+from app.db import get_engine
 from app.discovery.eligibility import assess, fold
+from app.discovery.evidence import derive_evidence
 from app.discovery.models import Posting, PostingReview
 from app.discovery.schema import Internship, Label
 from app.discovery.service import distinct_postings
@@ -34,7 +41,7 @@ KNOWN_SKILLS = (
     "React",
     "Kubernetes",
     "AWS",
-    "Go",
+    "Golang",
     "Rust",
     "Node.js",
 )
@@ -105,7 +112,7 @@ def deterministic_match(job: Internship, profile: Profile, active: bool) -> Matc
 
 
 def merged_job(posting: Posting, review: PostingReview | None) -> Internship:
-    job = posting.internship()
+    job = derive_evidence(posting.internship())
     if review:
         facts = Verification.model_validate(review.document)
         job = Internship.model_validate(
@@ -158,7 +165,9 @@ def list_internships(
     offset: Annotated[int, Query(ge=0, le=20000)] = 0,
 ) -> list[Listing]:
     profile = read_profile(session)
-    query = distinct_postings().outerjoin(PostingReview, PostingReview.url_hash == Posting.url_hash)
+    query = distinct_postings(candidates_only=status != "excluded").outerjoin(
+        PostingReview, PostingReview.url_hash == Posting.url_hash
+    )
     query = query.add_columns(PostingReview)
     if q.strip():
         keyword = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -173,13 +182,18 @@ def list_internships(
                 ),
             )
         )
-    results = []
-    for posting, review in session.execute(query.execution_options(yield_per=200)):
-        item = listing(posting, profile, review)
-        if item.match.status == status or (status is None and item.match.status != "excluded"):
-            results.append(item)
-    results.sort(key=lambda item: preferred_sort(item, profile.preferences), reverse=True)
-    return results[offset : offset + limit]
+
+    def matches():
+        for posting, review in session.execute(query.execution_options(yield_per=200)):
+            item = listing(posting, profile, review)
+            if item.match.status == status or (status is None and item.match.status != "excluded"):
+                item.job.description = item.job.description[:500]
+                yield item
+
+    results = nlargest(
+        offset + limit, matches(), key=lambda item: preferred_sort(item, profile.preferences)
+    )
+    return results[offset:]
 
 
 @router.get("/{posting_id}")
@@ -242,3 +256,15 @@ def analyze_listing(posting_id: int, session: Database) -> Listing:
     if result is not None:
         item.match.analysis = Analysis.model_validate(result)
     return item
+
+
+def analyze_recent() -> None:
+    with Session(get_engine()) as session:
+        session.execute(delete(AIClaim).where(AIClaim.expires_at <= datetime.now(UTC)))
+        session.commit()
+        if os.getenv("AI_BACKGROUND_ENABLED", "false").lower() != "true" or not providers():
+            return
+        ids = [item.id for item in list_internships(session, status="eligible", limit=20)]
+    for posting_id in ids:
+        with Session(get_engine()) as session:
+            analyze_listing(posting_id, session)

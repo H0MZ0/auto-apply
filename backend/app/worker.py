@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
@@ -43,26 +44,73 @@ def discover() -> None:
                 session.commit()
 
 
-def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
-    job = scheduler.get_job(JOB_ID)
-    trigger = IntervalTrigger(minutes=minutes, timezone=scheduler.timezone)
+def register(
+    scheduler: BackgroundScheduler,
+    job_id: str,
+    callback: str,
+    trigger: IntervalTrigger | CronTrigger,
+    *,
+    immediate: bool = False,
+) -> None:
+    job = scheduler.get_job(job_id)
     if job is None:
+        start = {"next_run_time": datetime.now(UTC)} if immediate else {}
         scheduler.add_job(
-            "app.worker:discover",
+            callback,
             trigger,
-            id=JOB_ID,
-            next_run_time=datetime.now(UTC),
+            id=job_id,
             coalesce=True,
-            misfire_grace_time=24 * 60 * 60,
             max_instances=1,
+            misfire_grace_time=86400,
+            **start,
         )
-    elif job.trigger.interval != trigger.interval:
-        scheduler.reschedule_job(JOB_ID, trigger=trigger)
+    elif str(job.trigger) != str(trigger) or job.trigger.timezone != trigger.timezone:
+        scheduler.reschedule_job(job_id, trigger=trigger)
+
+
+def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
+    trigger = IntervalTrigger(minutes=minutes, timezone=scheduler.timezone)
+    register(scheduler, JOB_ID, "app.worker:discover", trigger, immediate=True)
+
+
+def configure_periodic(scheduler: BackgroundScheduler) -> None:
+    intervals = (
+        (
+            "applications",
+            "app.applications.delivery:process_applications",
+            "APPLICATION_INTERVAL_MINUTES",
+            5,
+        ),
+        ("gmail", "app.inbox:scheduled_sync", "GMAIL_SYNC_INTERVAL_MINUTES", 15),
+        ("telegram", "app.notifications:deliver", "TELEGRAM_INTERVAL_MINUTES", 5),
+        ("followups", "app.followups:scheduled_followups", "FOLLOWUP_INTERVAL_MINUTES", 60),
+        ("analysis", "app.discovery.matching:analyze_recent", "AI_ANALYSIS_INTERVAL_MINUTES", 30),
+    )
+    for job_id, callback, variable, default in intervals:
+        minutes = max(5, int(os.getenv(variable, str(default))))
+        register(
+            scheduler,
+            job_id,
+            callback,
+            IntervalTrigger(minutes=minutes, timezone=scheduler.timezone),
+        )
+    for job_id, callback, variable, default in (
+        ("backup", "app.backup:scheduled_backup", "BACKUP_TIME", "03:15"),
+        ("daily", "app.followups:daily_summary", "DAILY_SUMMARY_TIME", "18:00"),
+    ):
+        hour, minute = map(int, os.getenv(variable, default).split(":"))
+        register(
+            scheduler,
+            job_id,
+            callback,
+            CronTrigger(hour=hour, minute=minute, timezone=scheduler.timezone),
+        )
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     minutes = int(os.getenv("DISCOVERY_INTERVAL_MINUTES", "30"))
     if minutes < 30:
         raise ValueError("DISCOVERY_INTERVAL_MINUTES must be at least 30")
@@ -81,63 +129,7 @@ def main() -> None:
         scheduler.start(paused=True)
         try:
             configure_schedule(scheduler, minutes)
-            if scheduler.get_job("applications") is None:
-                scheduler.add_job(
-                    "app.applications.delivery:process_applications",
-                    "interval",
-                    minutes=5,
-                    id="applications",
-                    coalesce=True,
-                    max_instances=1,
-                )
-            if scheduler.get_job("gmail") is None:
-                scheduler.add_job(
-                    "app.inbox:scheduled_sync",
-                    "interval",
-                    minutes=15,
-                    id="gmail",
-                    coalesce=True,
-                    max_instances=1,
-                )
-            if scheduler.get_job("telegram") is None:
-                scheduler.add_job(
-                    "app.notifications:deliver",
-                    "interval",
-                    minutes=5,
-                    id="telegram",
-                    coalesce=True,
-                    max_instances=1,
-                )
-            if scheduler.get_job("backup") is None:
-                scheduler.add_job(
-                    "app.backup:scheduled_backup",
-                    "cron",
-                    hour=3,
-                    minute=15,
-                    id="backup",
-                    coalesce=True,
-                    max_instances=1,
-                    misfire_grace_time=86400,
-                )
-            if scheduler.get_job("followups") is None:
-                scheduler.add_job(
-                    "app.followups:scheduled_followups",
-                    "interval",
-                    minutes=60,
-                    id="followups",
-                    coalesce=True,
-                    max_instances=1,
-                )
-            if scheduler.get_job("daily") is None:
-                scheduler.add_job(
-                    "app.followups:daily_summary",
-                    "cron",
-                    hour=18,
-                    minute=0,
-                    id="daily",
-                    coalesce=True,
-                    max_instances=1,
-                )
+            configure_periodic(scheduler)
             scheduler.resume()
             while not stop.is_set():
                 heartbeat = {"checked_at": datetime.now(UTC)}
