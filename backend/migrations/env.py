@@ -1,9 +1,11 @@
 from alembic import context
 
 from app.db import Base, get_engine
+from app.discovery.models import Posting
 from app.profile import CandidateRecord
 
 assert CandidateRecord.metadata is Base.metadata
+assert Posting.metadata is Base.metadata
 
 if context.is_offline_mode():
     context.configure(dialect_name="postgresql", target_metadata=Base.metadata)

@@ -2,15 +2,16 @@
 
 Current phase: Phase 2
 
-Current task: T04
+Current task: T05
 
-Next task: T05
+Next task: T06
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
 - T01 FastAPI and Vite foundations with locked dependencies, Tailwind CSS and loopback Compose through Caddy.
 - T02 Configure PostgreSQL and Alembic
 - T03 Persist candidate facts and internship preferences
+- T04 Define normalized internship data and source adapter contract
 
 ## Architecture decisions
 
@@ -41,6 +42,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T04 Seven backend tests passed, including unknown eligibility and source URL validation. Offline migration generation passed.
 
 - T03 Three backend tests passed. A live PostgreSQL API round-trip and Alembic metadata check passed.
 
