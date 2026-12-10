@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T10
+Current task: T11
 
-Next task: T11
+Next task: T12
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -17,6 +17,7 @@ Next task: T11
 - T07 Filter eligibility and deduplicate listings by canonical URL
 - T08 Run discovery in a persistent scheduler worker
 - T09 Enforce free inference routing, budgets, caching and provider health
+- T10 Score verified skill fit and provide an eligibility review workflow
 
 ## Architecture decisions
 
@@ -53,6 +54,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T10 Eighteen backend tests passed. Live Compose returned review status, recorded evidence, enabled eligible analysis and passed Alembic check.
 
 - T09 Seventeen backend tests passed. Live local llama.cpp and PostgreSQL concurrent budget and caching checks passed. Gemini and OpenRouter are awaiting credentials for live testing.
 

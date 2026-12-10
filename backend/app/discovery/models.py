@@ -42,3 +42,11 @@ class CompanySource(Base):
     company: Mapped[str] = mapped_column(String(300))
     enabled: Mapped[bool]
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PostingReview(Base):
+    __tablename__ = "posting_reviews"
+
+    url_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    document: Mapped[dict] = mapped_column(JSON)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
