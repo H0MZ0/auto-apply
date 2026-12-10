@@ -57,6 +57,8 @@ Complete tasks in order. Do not begin another task without instruction.
 - [x] T29: Implement follow-up automation.
 - [x] T30: Optimize performance, coverage, security and AI usage.
 
+- [x] Publish the Moroccan Darija owner guide with verified RTL rendering and account setup instructions.
+
 ## Task completion rules
 
 Each task must include working implementation, relevant tests, acceptance checks and a concise progress update.

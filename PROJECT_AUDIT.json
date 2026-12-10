@@ -1,0 +1,5790 @@
+{
+  "date": "2026-12-10",
+  "source_revision": "8a060d8f2f458f54943a4b2c965159bd6e59b7ba",
+  "api_schema_definitions": {
+    "Analysis": {
+      "properties": {
+        "summary": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Summary"
+        },
+        "risks": {
+          "items": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 5,
+          "title": "Risks"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "summary",
+        "risks"
+      ],
+      "title": "Analysis"
+    },
+    "ApplicationView": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "posting_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Posting Id"
+        },
+        "url": {
+          "type": "string",
+          "title": "Url"
+        },
+        "company": {
+          "type": "string",
+          "title": "Company"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending_review",
+            "approved",
+            "dry_run",
+            "sending",
+            "submitted",
+            "uncertain",
+            "replied",
+            "interview",
+            "offer",
+            "rejected",
+            "withdrawn"
+          ],
+          "title": "Status"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "submitted_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Submitted At"
+        },
+        "cv_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cv Id"
+        },
+        "email_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email Id"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recipient"
+        },
+        "recipient_evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recipient Evidence"
+        },
+        "gmail_thread_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gmail Thread Id"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "posting_id",
+        "url",
+        "company",
+        "title",
+        "status",
+        "created_at",
+        "submitted_at",
+        "cv_id",
+        "email_id",
+        "recipient",
+        "recipient_evidence",
+        "gmail_thread_id"
+      ],
+      "title": "ApplicationView"
+    },
+    "AuthorizeAutomation": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled"
+        },
+        "confirmation": {
+          "type": "string",
+          "title": "Confirmation",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "title": "AuthorizeAutomation"
+    },
+    "Automation": {
+      "properties": {
+        "dry_run": {
+          "type": "boolean",
+          "title": "Dry Run"
+        },
+        "automatic_enabled": {
+          "type": "boolean",
+          "title": "Automatic Enabled"
+        },
+        "owner_authorized": {
+          "type": "boolean",
+          "title": "Owner Authorized"
+        },
+        "paused": {
+          "type": "boolean",
+          "title": "Paused"
+        },
+        "minimum_score": {
+          "type": "integer",
+          "title": "Minimum Score"
+        },
+        "daily_limit": {
+          "type": "integer",
+          "title": "Daily Limit"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "dry_run",
+        "automatic_enabled",
+        "owner_authorized",
+        "paused",
+        "minimum_score",
+        "daily_limit"
+      ],
+      "title": "Automation"
+    },
+    "ChangeStatus": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending_review",
+            "approved",
+            "dry_run",
+            "sending",
+            "submitted",
+            "uncertain",
+            "replied",
+            "interview",
+            "offer",
+            "rejected",
+            "withdrawn"
+          ],
+          "title": "Status"
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 2500,
+          "minLength": 5,
+          "title": "Evidence"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "status",
+        "evidence"
+      ],
+      "title": "ChangeStatus"
+    },
+    "CompanyBoard": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "greenhouse",
+            "lever",
+            "lever_eu",
+            "smartrecruiters",
+            "smartrecruiters_ma",
+            "ashby"
+          ],
+          "title": "Kind"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+          "title": "Key"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Company"
+        },
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "key",
+        "company"
+      ],
+      "title": "CompanyBoard"
+    },
+    "ConfirmForm": {
+      "properties": {
+        "cv_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Cv Id"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Fingerprint"
+        },
+        "confirmation": {
+          "type": "string",
+          "title": "Confirmation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "cv_id",
+        "fingerprint",
+        "confirmation"
+      ],
+      "title": "ConfirmForm"
+    },
+    "Credentials": {
+      "properties": {
+        "password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Password"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "password"
+      ],
+      "title": "Credentials"
+    },
+    "DocumentVersion": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "posting_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Posting Id"
+        },
+        "profile_revision": {
+          "type": "integer",
+          "title": "Profile Revision"
+        },
+        "kind": {
+          "type": "string",
+          "title": "Kind"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "fr"
+          ],
+          "title": "Language"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "Content Type"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "posting_id",
+        "profile_revision",
+        "kind",
+        "language",
+        "content_type",
+        "created_at"
+      ],
+      "title": "DocumentVersion"
+    },
+    "DraftRequest": {
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "fr"
+          ],
+          "title": "Language",
+          "default": "en"
+        },
+        "posting_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Posting Id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "email",
+            "cover_letter"
+          ],
+          "title": "Kind",
+          "default": "email"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "posting_id"
+      ],
+      "title": "DraftRequest"
+    },
+    "EmailImport": {
+      "properties": {
+        "original": {
+          "type": "string",
+          "maxLength": 400000,
+          "minLength": 1,
+          "title": "Original"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Company"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Url"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "original",
+        "company",
+        "url"
+      ],
+      "title": "EmailImport"
+    },
+    "Fact": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "name",
+            "given_name",
+            "family_name",
+            "email",
+            "location",
+            "education",
+            "availability",
+            "skill",
+            "project",
+            "experience"
+          ],
+          "title": "Kind"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Value"
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 1200,
+          "title": "Details",
+          "default": ""
+        },
+        "verified": {
+          "type": "boolean",
+          "title": "Verified",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "Fact"
+    },
+    "FollowUpChange": {
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "handled",
+            "dismissed"
+          ],
+          "title": "State"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "title": "FollowUpChange"
+    },
+    "FollowUpView": {
+      "properties": {
+        "application_id": {
+          "type": "integer",
+          "title": "Application Id"
+        },
+        "due_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Due At"
+        },
+        "subject": {
+          "type": "string",
+          "title": "Subject"
+        },
+        "body": {
+          "type": "string",
+          "title": "Body"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "handled",
+            "dismissed"
+          ],
+          "title": "State"
+        }
+      },
+      "type": "object",
+      "required": [
+        "application_id",
+        "due_at",
+        "subject",
+        "body",
+        "state"
+      ],
+      "title": "FollowUpView"
+    },
+    "FormPreview": {
+      "properties": {
+        "ready": {
+          "type": "boolean",
+          "title": "Ready"
+        },
+        "blockers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Blockers"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Fields"
+        },
+        "source_url": {
+          "type": "string",
+          "title": "Source Url"
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fingerprint"
+        },
+        "live_available": {
+          "type": "boolean",
+          "title": "Live Available"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "ready",
+        "blockers",
+        "fields",
+        "source_url",
+        "live_available"
+      ],
+      "title": "FormPreview"
+    },
+    "FormRequest": {
+      "properties": {
+        "cv_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Cv Id"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "cv_id"
+      ],
+      "title": "FormRequest"
+    },
+    "GenerateDocument": {
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "fr"
+          ],
+          "title": "Language",
+          "default": "en"
+        },
+        "posting_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Posting Id"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "GenerateDocument"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array",
+          "title": "Detail"
+        }
+      },
+      "type": "object",
+      "title": "HTTPValidationError"
+    },
+    "HistoricalApplication": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Url"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Company"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "submitted",
+            "replied",
+            "interview",
+            "offer",
+            "rejected",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "default": "submitted"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Submitted At"
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 2500,
+          "minLength": 5,
+          "title": "Evidence"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "url",
+        "company",
+        "title",
+        "submitted_at",
+        "evidence"
+      ],
+      "title": "HistoricalApplication"
+    },
+    "Internship": {
+      "properties": {
+        "source": {
+          "$ref": "#/components/schemas/SourceSpec"
+        },
+        "external_id": {
+          "type": "string",
+          "maxLength": 250,
+          "minLength": 1,
+          "title": "External Id"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Url"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 40000,
+          "title": "Description"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location"
+        },
+        "workplace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "remote",
+                "hybrid",
+                "onsite"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Workplace"
+        },
+        "eligible_countries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "type": "array",
+              "maxItems": 250
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Eligible Countries"
+        },
+        "paid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Paid"
+        },
+        "duration_months": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 36.0,
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Months"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires At"
+        },
+        "evidence": {
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "propertyNames": {
+            "maxLength": 300,
+            "minLength": 1
+          },
+          "type": "object",
+          "maxProperties": 20,
+          "title": "Evidence"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "source",
+        "external_id",
+        "url",
+        "title",
+        "description"
+      ],
+      "title": "Internship"
+    },
+    "Listing": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "job": {
+          "$ref": "#/components/schemas/Internship"
+        },
+        "match": {
+          "$ref": "#/components/schemas/Match"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Verification"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "job",
+        "match"
+      ],
+      "title": "Listing"
+    },
+    "Match": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "eligible",
+            "review",
+            "excluded"
+          ],
+          "title": "Status"
+        },
+        "score": {
+          "type": "integer",
+          "title": "Score"
+        },
+        "matching_skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Matching Skills"
+        },
+        "missing_skills": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Missing Skills"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Reasons"
+        },
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Analysis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "status",
+        "score",
+        "matching_skills",
+        "missing_skills",
+        "reasons"
+      ],
+      "title": "Match"
+    },
+    "MessageView": {
+      "properties": {
+        "gmail_id": {
+          "type": "string",
+          "title": "Gmail Id"
+        },
+        "application_id": {
+          "type": "integer",
+          "title": "Application Id"
+        },
+        "sender": {
+          "type": "string",
+          "title": "Sender"
+        },
+        "subject": {
+          "type": "string",
+          "title": "Subject"
+        },
+        "snippet": {
+          "type": "string",
+          "title": "Snippet"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "reply",
+            "interview",
+            "rejection"
+          ],
+          "title": "Kind"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Received At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "gmail_id",
+        "application_id",
+        "sender",
+        "subject",
+        "snippet",
+        "kind",
+        "received_at"
+      ],
+      "title": "MessageView"
+    },
+    "PauseApplications": {
+      "properties": {
+        "paused": {
+          "type": "boolean",
+          "title": "Paused"
+        },
+        "confirmation": {
+          "type": "string",
+          "title": "Confirmation",
+          "default": ""
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "paused"
+      ],
+      "title": "PauseApplications"
+    },
+    "Preferences": {
+      "properties": {
+        "paid_only": {
+          "type": "boolean",
+          "title": "Paid Only",
+          "default": true
+        },
+        "minimum_months": {
+          "type": "integer",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Minimum Months",
+          "default": 4
+        },
+        "preferred_max_months": {
+          "type": "integer",
+          "maximum": 24.0,
+          "minimum": 1.0,
+          "title": "Preferred Max Months",
+          "default": 6
+        },
+        "prefer_remote": {
+          "type": "boolean",
+          "title": "Prefer Remote",
+          "default": true
+        },
+        "onsite_cities": {
+          "items": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 20,
+          "title": "Onsite Cities"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "title": "Country",
+          "default": "MA"
+        },
+        "languages": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr"
+            ]
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Languages"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "Preferences"
+    },
+    "Preparation": {
+      "properties": {
+        "cv_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Cv Id"
+        },
+        "email_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Email Id"
+        },
+        "recipient": {
+          "type": "string",
+          "format": "email",
+          "title": "Recipient"
+        },
+        "evidence_url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Evidence Url"
+        },
+        "published_recipient_confirmed": {
+          "type": "boolean",
+          "title": "Published Recipient Confirmed"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "cv_id",
+        "email_id",
+        "recipient",
+        "evidence_url",
+        "published_recipient_confirmed"
+      ],
+      "title": "Preparation"
+    },
+    "Preview": {
+      "properties": {
+        "application_id": {
+          "type": "integer",
+          "title": "Application Id"
+        },
+        "mail_to": {
+          "type": "string",
+          "format": "email",
+          "title": "Mail To"
+        },
+        "subject": {
+          "type": "string",
+          "title": "Subject"
+        },
+        "body": {
+          "type": "string",
+          "title": "Body"
+        },
+        "attachment": {
+          "type": "string",
+          "title": "Attachment"
+        },
+        "message_sha256": {
+          "type": "string",
+          "title": "Message Sha256"
+        },
+        "dry_run": {
+          "type": "boolean",
+          "title": "Dry Run",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "application_id",
+        "mail_to",
+        "subject",
+        "body",
+        "attachment",
+        "message_sha256"
+      ],
+      "title": "Preview"
+    },
+    "Profile": {
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Revision",
+          "default": 0
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "type": "array",
+          "maxItems": 150,
+          "title": "Facts"
+        },
+        "preferences": {
+          "$ref": "#/components/schemas/Preferences"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "Profile"
+    },
+    "SourceSpec": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "greenhouse",
+            "lever",
+            "lever_eu",
+            "smartrecruiters",
+            "smartrecruiters_ma",
+            "ashby",
+            "gmail"
+          ],
+          "title": "Kind"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+          "title": "Key"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Company"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "key",
+        "company"
+      ],
+      "title": "SourceSpec"
+    },
+    "StartApplication": {
+      "properties": {
+        "posting_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0.0,
+          "title": "Posting Id"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "posting_id"
+      ],
+      "title": "StartApplication"
+    },
+    "ValidationError": {
+      "properties": {
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array",
+          "title": "Location"
+        },
+        "msg": {
+          "type": "string",
+          "title": "Message"
+        },
+        "type": {
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError"
+    },
+    "Verification": {
+      "properties": {
+        "evidence_url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Evidence Url"
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 1500,
+          "minLength": 8,
+          "title": "Evidence"
+        },
+        "paid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Paid"
+        },
+        "duration_months": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 36.0,
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Months"
+        },
+        "workplace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "remote",
+                "hybrid",
+                "onsite"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Workplace"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location"
+        },
+        "eligible_countries": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "type": "array",
+              "maxItems": 250
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Eligible Countries"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "evidence_url",
+        "evidence"
+      ],
+      "title": "Verification"
+    },
+    "app__applications__tracking__EventView": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending_review",
+            "approved",
+            "dry_run",
+            "sending",
+            "submitted",
+            "uncertain",
+            "replied",
+            "interview",
+            "offer",
+            "rejected",
+            "withdrawn"
+          ],
+          "title": "Status"
+        },
+        "actor": {
+          "type": "string",
+          "title": "Actor"
+        },
+        "detail": {
+          "type": "string",
+          "title": "Detail"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status",
+        "actor",
+        "detail",
+        "created_at"
+      ],
+      "title": "EventView"
+    },
+    "app__operations__EventView": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "category": {
+          "type": "string",
+          "title": "Category"
+        },
+        "level": {
+          "type": "string",
+          "title": "Level"
+        },
+        "detail": {
+          "type": "string",
+          "title": "Detail"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "level",
+        "detail",
+        "created_at"
+      ],
+      "title": "EventView"
+    }
+  },
+  "api_inventory": [
+    {
+      "method": "POST",
+      "route": "/api/auth/login",
+      "handler": "login",
+      "source": "backend/app/auth.py:132",
+      "purpose": "Verify password, count attempt, establish 12-hour owner session",
+      "request_body": {
+        "$ref": "#/components/schemas/Credentials"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object",
+                "title": "Response Login Api Auth Login Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "login_windows",
+        "owner_sessions"
+      ],
+      "frontend_or_caller": "AuthProvider",
+      "auth": "public, same-origin POST",
+      "behavior_and_errors": "401 invalid, 429 shared limit, 503 hash missing",
+      "status": "implemented",
+      "runtime_response_detail": "authenticated",
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/auth/session",
+      "handler": "status",
+      "source": "backend/app/auth.py:173",
+      "purpose": "Verify session",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object",
+                "title": "Response Status Api Auth Session Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "owner_sessions"
+      ],
+      "frontend_or_caller": "AuthProvider",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "401 expired",
+      "status": "implemented",
+      "runtime_response_detail": "authenticated",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/auth/logout",
+      "handler": "logout",
+      "source": "backend/app/auth.py:178",
+      "purpose": "Revoke session and delete cookie",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object",
+                "title": "Response Logout Api Auth Logout Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "owner_sessions"
+      ],
+      "frontend_or_caller": "AuthProvider",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "401 expired",
+      "status": "implemented",
+      "runtime_response_detail": "authenticated",
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/profile",
+      "handler": "get_profile",
+      "source": "backend/app/profile.py:98",
+      "purpose": "Read singleton or default empty profile",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "candidate_profile"
+      ],
+      "frontend_or_caller": "ProfilePage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "Default revision 0 before first save",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/profile",
+      "handler": "save_profile",
+      "source": "backend/app/profile.py:103",
+      "purpose": "Compare revision and save facts/preferences",
+      "request_body": {
+        "$ref": "#/components/schemas/Profile"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "candidate_profile"
+      ],
+      "frontend_or_caller": "ProfileForm",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "409 stale or concurrent first save",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/sources",
+      "handler": "get_sources",
+      "source": "backend/app/discovery/router.py:21",
+      "purpose": "List enabled and disabled company boards",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CompanyBoard"
+                },
+                "type": "array",
+                "title": "Response Get Sources Api Sources Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "company_sources"
+      ],
+      "frontend_or_caller": "SourcesPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "Empty list on fresh installation",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/sources",
+      "handler": "save_source",
+      "source": "backend/app/discovery/router.py:29",
+      "purpose": "Upsert board configuration",
+      "request_body": {
+        "$ref": "#/components/schemas/CompanyBoard"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyBoard"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "company_sources"
+      ],
+      "frontend_or_caller": "SourcesPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 invalid kind or key",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/sources/{kind}/{key}/scan",
+      "handler": "scan_board",
+      "source": "backend/app/discovery/router.py:43",
+      "purpose": "Fetch and reconcile one board",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "kind",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "enum": [
+              "greenhouse",
+              "lever",
+              "lever_eu",
+              "smartrecruiters",
+              "smartrecruiters_ma",
+              "ashby"
+            ],
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$",
+            "title": "Key"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "title": "Response Scan Board Api Sources  Kind   Key  Scan Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "company_sources",
+        "postings"
+      ],
+      "frontend_or_caller": "SourcesPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 429 disabled/cooldown, 502 upstream",
+      "status": "implemented",
+      "runtime_response_detail": "observed",
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "POST",
+      "route": "/api/recruitment-import",
+      "handler": "import_recruitment_email",
+      "source": "backend/app/discovery/router.py:56",
+      "purpose": "Parse supplied EML text plus owner URL/company and upsert posting",
+      "request_body": {
+        "$ref": "#/components/schemas/EmailImport"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object",
+                "title": "Response Import Recruitment Email Api Recruitment Import Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings"
+      ],
+      "frontend_or_caller": "InboxPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 invalid message/URL",
+      "status": "implemented",
+      "runtime_response_detail": "posting_id",
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/internships",
+      "handler": "list_internships",
+      "source": "backend/app/discovery/matching.py:160",
+      "purpose": "Deduplicate, assess, rank and page feed",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 120,
+            "default": "",
+            "title": "Q"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "enum": [
+                  "eligible",
+                  "review",
+                  "excluded"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1,
+            "default": 30,
+            "title": "Limit"
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 20000,
+            "minimum": 0,
+            "default": 0,
+            "title": "Offset"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Listing"
+                },
+                "title": "Response List Internships Api Internships Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "candidate_profile",
+        "postings",
+        "posting_reviews"
+      ],
+      "frontend_or_caller": "DiscoverPage, StudioPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 invalid bounds/status",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/internships/{posting_id}",
+      "handler": "get_listing",
+      "source": "backend/app/discovery/matching.py:200",
+      "purpose": "Return full merged listing and deterministic score",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "posting_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Posting Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Listing"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "posting_reviews",
+        "candidate_profile"
+      ],
+      "frontend_or_caller": "ListingPage, EmployerForm",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing id",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/internships/{posting_id}/verification",
+      "handler": "verify_listing",
+      "source": "backend/app/discovery/matching.py:206",
+      "purpose": "Replace owner evidence overlay by URL hash",
+      "request_body": {
+        "$ref": "#/components/schemas/Verification"
+      },
+      "parameters": [
+        {
+          "name": "posting_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Posting Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Listing"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "posting_reviews",
+        "candidate_profile"
+      ],
+      "frontend_or_caller": "VerifyForm",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 422 invalid evidence",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/internships/{posting_id}/analyze",
+      "handler": "analyze_listing",
+      "source": "backend/app/discovery/matching.py:227",
+      "purpose": "Explain eligible canonical listing if a provider succeeds",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "posting_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Posting Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Listing"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "posting_reviews",
+        "candidate_profile",
+        "ai_cache",
+        "ai_claims",
+        "ai_health",
+        "ai_usage"
+      ],
+      "frontend_or_caller": "ListingPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 200 deterministic result on ineligibility/budget/provider failure",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "POST",
+      "route": "/api/documents/cv",
+      "handler": "create_cv",
+      "source": "backend/app/documents.py:142",
+      "purpose": "Render verified profile to versioned PDF",
+      "request_body": {
+        "$ref": "#/components/schemas/GenerateDocument"
+      },
+      "parameters": [],
+      "success_responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentVersion"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "candidate_profile",
+        "documents"
+      ],
+      "frontend_or_caller": "StudioPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing posting, 422 missing name or fit failure",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/documents",
+      "handler": "list_documents",
+      "source": "backend/app/documents.py:163",
+      "purpose": "List metadata, optionally filter posting",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "posting_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posting Id"
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1,
+            "default": 30,
+            "title": "Limit"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DocumentVersion"
+                },
+                "title": "Response List Documents Api Documents Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "documents"
+      ],
+      "frontend_or_caller": "StudioPage, ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 bounds",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/documents/{document_id}/content",
+      "handler": "get_document",
+      "source": "backend/app/documents.py:187",
+      "purpose": "Serve stored PDF or JSON bytes inline",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "document_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Document Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "tables": [
+        "documents"
+      ],
+      "frontend_or_caller": "StudioPage preview/download",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, actual media type stored on row",
+      "status": "implemented",
+      "runtime_response_detail": "stored PDF bytes or UTF-8 draft JSON, including response headers",
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/documents/draft",
+      "handler": "create_draft",
+      "source": "backend/app/documents.py:249",
+      "purpose": "Render and store email/letter JSON",
+      "request_body": {
+        "$ref": "#/components/schemas/DraftRequest"
+      },
+      "parameters": [],
+      "success_responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentVersion"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "candidate_profile",
+        "documents"
+      ],
+      "frontend_or_caller": "StudioPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 422 invalid facts",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/applications",
+      "handler": "list_applications",
+      "source": "backend/app/applications/tracking.py:109",
+      "purpose": "List newest application snapshots with optional state filter",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 100,
+            "title": "Limit"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "pending_review",
+                  "approved",
+                  "dry_run",
+                  "sending",
+                  "submitted",
+                  "uncertain",
+                  "replied",
+                  "interview",
+                  "offer",
+                  "rejected",
+                  "withdrawn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApplicationView"
+                },
+                "title": "Response List Applications Api Applications Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications"
+      ],
+      "frontend_or_caller": "ApplicationsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 bounds/status",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications",
+      "handler": "start_application",
+      "source": "backend/app/applications/tracking.py:121",
+      "purpose": "Create tracked draft and event with URL uniqueness gate",
+      "request_body": {
+        "$ref": "#/components/schemas/StartApplication"
+      },
+      "parameters": [],
+      "success_responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "applications",
+        "application_events"
+      ],
+      "frontend_or_caller": "ListingPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing posting, 409 existing application",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/import",
+      "handler": "import_history",
+      "source": "backend/app/applications/tracking.py:144",
+      "purpose": "Insert 1–500 historical applications with evidence",
+      "request_body": {
+        "items": {
+          "$ref": "#/components/schemas/HistoricalApplication"
+        },
+        "type": "array",
+        "maxItems": 500,
+        "minItems": 1,
+        "title": "History"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object",
+                "title": "Response Import History Api Applications Import Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 future date or unsafe URL, duplicate counted",
+      "status": "implemented",
+      "runtime_response_detail": "imported, duplicates",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/applications/{application_id}/events",
+      "handler": "events",
+      "source": "backend/app/applications/tracking.py:174",
+      "purpose": "Read ordered audit trail",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/app__applications__tracking__EventView"
+                },
+                "title": "Response Events Api Applications  Application Id  Events Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/status",
+      "handler": "change_status",
+      "source": "backend/app/applications/tracking.py:185",
+      "purpose": "Validate manual edge, record state, evidence and timestamp",
+      "request_body": {
+        "$ref": "#/components/schemas/ChangeStatus"
+      },
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 409 forbidden edge",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/applications/{application_id}/prepare",
+      "handler": "prepare",
+      "source": "backend/app/applications/submission.py:87",
+      "purpose": "Bind confirmed recipient/evidence and current CV/email versions",
+      "request_body": {
+        "$ref": "#/components/schemas/Preparation"
+      },
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "postings",
+        "documents",
+        "candidate_profile",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 409 changed/closed, 422 invalid materials",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/approve",
+      "handler": "approve",
+      "source": "backend/app/applications/submission.py:118",
+      "purpose": "Owner approves prepared versions after eligibility check",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "postings",
+        "documents",
+        "candidate_profile",
+        "posting_reviews",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "409 wrong state or changed URL, 422 ineligible/invalid docs",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/dry-run",
+      "handler": "dry_run",
+      "source": "backend/app/applications/submission.py:133",
+      "purpose": "Build MIME with PDF, return preview and digest and record dry_run",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preview"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "postings",
+        "documents",
+        "candidate_profile",
+        "application_events"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "409 wrong state/changed identity, 422 materials",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/applications/automation",
+      "handler": "automation",
+      "source": "backend/app/applications/delivery.py:87",
+      "purpose": "Read persisted flags plus runtime policy",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Automation"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "application_control"
+      ],
+      "frontend_or_caller": "AutomationPage, ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "503 missing singleton",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/applications/automation",
+      "handler": "authorize_automation",
+      "source": "backend/app/applications/delivery.py:97",
+      "purpose": "Record enable/disable with confirmation",
+      "request_body": {
+        "$ref": "#/components/schemas/AuthorizeAutomation"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Automation"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "application_control",
+        "system_events"
+      ],
+      "frontend_or_caller": "AutomationPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 env/confirmation/limit, 503 missing controls",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/send",
+      "handler": "send",
+      "source": "backend/app/applications/delivery.py:266",
+      "purpose": "Send owner-approved email and read Sent metadata",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events",
+        "postings",
+        "candidate_profile",
+        "documents",
+        "posting_reviews",
+        "gmail_connections",
+        "application_control",
+        "dispatch_usage"
+      ],
+      "frontend_or_caller": "ApplicationDetail",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "403 gate, 409 state, 422 eligibility, 429 limit, 503 OAuth, after reservation 200 may mean uncertain",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "PUT",
+      "route": "/api/applications/automation/pause",
+      "handler": "set_pause",
+      "source": "backend/app/applications/delivery.py:324",
+      "purpose": "Set emergency pause or confirm resume",
+      "request_body": {
+        "$ref": "#/components/schemas/PauseApplications"
+      },
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Automation"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "application_control",
+        "system_events"
+      ],
+      "frontend_or_caller": "AutomationPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 unconfirmed resume, 503 missing controls",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/greenhouse/preview",
+      "handler": "preview_form",
+      "source": "backend/app/applications/forms.py:183",
+      "purpose": "Read public employer schema and inspect current profile/CV",
+      "request_body": {
+        "$ref": "#/components/schemas/FormRequest"
+      },
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormPreview"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "postings",
+        "candidate_profile",
+        "documents",
+        "posting_reviews",
+        "application_control"
+      ],
+      "frontend_or_caller": "EmployerForm",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "409 state/identity, 422 unsupported source/CV, 502 unreadable form, blockers can return 200",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "POST",
+      "route": "/api/applications/{application_id}/greenhouse/send",
+      "handler": "deliver_form",
+      "source": "backend/app/applications/forms.py:192",
+      "purpose": "Confirm and post multipart form to authorized Greenhouse board",
+      "request_body": {
+        "$ref": "#/components/schemas/ConfirmForm"
+      },
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events",
+        "postings",
+        "documents",
+        "candidate_profile",
+        "posting_reviews",
+        "application_control",
+        "dispatch_usage"
+      ],
+      "frontend_or_caller": "EmployerForm",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "403 key or gates, 409 conflicts, 422 blockers, 429 limit, uncertain result can return 200",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "GET",
+      "route": "/api/integrations/gmail",
+      "handler": "status",
+      "source": "backend/app/gmail.py:178",
+      "purpose": "Report configuration and encrypted-row presence",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object",
+                "title": "Response Status Api Integrations Gmail Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "gmail_connections"
+      ],
+      "frontend_or_caller": "SettingsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "200 connected flag does not verify token",
+      "status": "implemented",
+      "runtime_response_detail": "configured, connected",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/integrations/gmail/authorize",
+      "handler": "authorize",
+      "source": "backend/app/gmail.py:187",
+      "purpose": "Create expiring consent state and return Google URL",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "title": "Response Authorize Api Integrations Gmail Authorize Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "oauth_states"
+      ],
+      "frontend_or_caller": "SettingsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "503 missing config",
+      "status": "implemented",
+      "runtime_response_detail": "url",
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "POST",
+      "route": "/api/integrations/gmail/disconnect",
+      "handler": "disconnect",
+      "source": "backend/app/gmail.py:256",
+      "purpose": "Revoke refresh grant and delete local connection/states",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object",
+                "title": "Response Disconnect Api Integrations Gmail Disconnect Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "gmail_connections",
+        "oauth_states"
+      ],
+      "frontend_or_caller": "SettingsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "503 revocation unconfirmed, already disconnected is idempotent",
+      "status": "implemented",
+      "runtime_response_detail": "connected",
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "GET",
+      "route": "/api/inbox",
+      "handler": "inbox",
+      "source": "backend/app/inbox.py:238",
+      "purpose": "List newest tracked replies",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1,
+            "default": 40,
+            "title": "Limit"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MessageView"
+                },
+                "title": "Response Inbox Api Inbox Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "inbox_messages"
+      ],
+      "frontend_or_caller": "InboxPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 bounds",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/inbox/sync",
+      "handler": "sync",
+      "source": "backend/app/inbox.py:246",
+      "purpose": "Poll tracked threads and optional alert label",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object",
+                "title": "Response Sync Api Inbox Sync Post"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "application_events",
+        "gmail_connections",
+        "inbox_messages",
+        "gmail_alert_imports",
+        "postings"
+      ],
+      "frontend_or_caller": "InboxPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "503 OAuth/upstream/parse failure, earlier records may already be committed",
+      "status": "implemented",
+      "runtime_response_detail": "replies, alerts",
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    },
+    {
+      "method": "GET",
+      "route": "/api/followups",
+      "handler": "list_followups",
+      "source": "backend/app/followups.py:161",
+      "purpose": "List ready follow-ups for still-submitted applications",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/FollowUpView"
+                },
+                "type": "array",
+                "title": "Response List Followups Api Followups Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "applications",
+        "followups"
+      ],
+      "frontend_or_caller": "FollowUps in InboxPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "Empty if replied or none due",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "POST",
+      "route": "/api/followups/{application_id}/status",
+      "handler": "mark_followup",
+      "source": "backend/app/followups.py:176",
+      "purpose": "Close follow-up as handled/dismissed",
+      "request_body": {
+        "$ref": "#/components/schemas/FollowUpChange"
+      },
+      "parameters": [
+        {
+          "name": "application_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "title": "Application Id"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpView"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "followups",
+        "system_events"
+      ],
+      "frontend_or_caller": "FollowUps",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "404 missing, 409 already closed",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/system/logs",
+      "handler": "logs",
+      "source": "backend/app/operations.py:41",
+      "purpose": "Read system events newest first",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 1,
+            "default": 60,
+            "title": "Limit"
+          }
+        }
+      ],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/app__operations__EventView"
+                },
+                "title": "Response Logs Api System Logs Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "system_events"
+      ],
+      "frontend_or_caller": "LogsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "422 bounds",
+      "status": "implemented",
+      "runtime_response_detail": null,
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/system/status",
+      "handler": "system_status",
+      "source": "backend/app/operations.py:59",
+      "purpose": "Heartbeat freshness and last successful backup",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Response System Status Api System Status Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "worker_heartbeats",
+        "system_events"
+      ],
+      "frontend_or_caller": "SettingsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "200 with false/null when missing",
+      "status": "implemented",
+      "runtime_response_detail": "worker_healthy, last_backup_at",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/system/ai",
+      "handler": "ai_status",
+      "source": "backend/app/operations.py:76",
+      "purpose": "Report configured provider status, model and daily usage",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Response Ai Status Api System Ai Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "ai_health",
+        "ai_usage"
+      ],
+      "frontend_or_caller": "AutomationPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "200 ready may mean never called",
+      "status": "implemented",
+      "runtime_response_detail": "day, requests, daily_limit, input_limit, output_limit, providers[{name, model, status, requests, checked_at}]",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/system/telegram",
+      "handler": "notification_status",
+      "source": "backend/app/notifications.py:153",
+      "purpose": "Report Telegram config and last confirmed outbound notification",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Response Notification Status Api System Telegram Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "telegram_deliveries"
+      ],
+      "frontend_or_caller": "SettingsPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "200 even when disabled",
+      "status": "implemented",
+      "runtime_response_detail": "configured, last_sent_at",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/overview",
+      "handler": "overview",
+      "source": "backend/app/overview.py:18",
+      "purpose": "Count active visible listings, rank best five, group application statuses and check heartbeat",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Response Overview Api Overview Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [
+        "postings",
+        "posting_reviews",
+        "candidate_profile",
+        "applications",
+        "worker_heartbeats"
+      ],
+      "frontend_or_caller": "OverviewPage",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "Unbounded candidate evaluation on each computation",
+      "status": "implemented",
+      "runtime_response_detail": "eligible, review, new_this_week, applications, worker_healthy, recent[Listing]",
+      "verification": "isolated owner workflow or browser test; no production mutation"
+    },
+    {
+      "method": "GET",
+      "route": "/api/health",
+      "handler": "health",
+      "source": "backend/app/main.py:35",
+      "purpose": "Process liveness",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "title": "Response Health Api Health Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [],
+      "frontend_or_caller": "Infrastructure",
+      "auth": "public",
+      "behavior_and_errors": "Static ok",
+      "status": "implemented",
+      "runtime_response_detail": "status",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/ready",
+      "handler": "readiness",
+      "source": "backend/app/main.py:40",
+      "purpose": "Execute SELECT 1",
+      "request_body": null,
+      "parameters": [],
+      "success_responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "title": "Response Readiness Api Ready Get"
+              }
+            }
+          }
+        }
+      },
+      "tables": [],
+      "frontend_or_caller": "Compose backend health check",
+      "auth": "public",
+      "behavior_and_errors": "503 DB unavailable",
+      "status": "implemented",
+      "runtime_response_detail": "status",
+      "verification": "registered and source-traced; individual HTTP branch coverage not asserted"
+    },
+    {
+      "method": "GET",
+      "route": "/api/integrations/gmail/callback",
+      "handler": "callback",
+      "source": "backend/app/gmail.py:207",
+      "purpose": "Consume state, exchange code, verify mailbox, store encrypted grant",
+      "request_body": null,
+      "parameters": [
+        {
+          "name": "state",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "default": ""
+          },
+          "required": false
+        },
+        {
+          "name": "code",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "default": ""
+          },
+          "required": false
+        }
+      ],
+      "success_responses": {
+        "303": {}
+      },
+      "tables": [
+        "oauth_states",
+        "gmail_connections"
+      ],
+      "frontend_or_caller": "Google redirects browser, SettingsPage displays result",
+      "auth": "owner session; exact Origin on unsafe methods",
+      "behavior_and_errors": "303 settings success/error, middleware may return 401 before callback",
+      "status": "implemented",
+      "runtime_response_detail": "303 redirect to Settings with gmail result",
+      "verification": "source and/or mock/guard or adapter evidence; external end-to-end action unverified"
+    }
+  ],
+  "database_inventory": [
+    {
+      "table": "ai_cache",
+      "source": "backend/app/ai/models.py:17 AICache",
+      "purpose_lifecycle": "Response keyed by input/provider digest; no TTL/retention.",
+      "columns": [
+        {
+          "name": "key",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "response",
+          "type": "JSON",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "key"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "ai_claims",
+      "source": "backend/app/ai/models.py:33 AIClaim",
+      "purpose_lifecycle": "Single in-flight computation per digest, released or reclaimed after expiry.",
+      "columns": [
+        {
+          "name": "key",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "owner",
+          "type": "VARCHAR(32)",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "key"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_ai_claims_expires_at",
+          "columns": [
+            "expires_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "ai_health",
+      "source": "backend/app/ai/models.py:24 AIHealth",
+      "purpose_lifecycle": "Last provider outcome and cooldown, upserted after calls.",
+      "columns": [
+        {
+          "name": "provider",
+          "type": "VARCHAR(30)",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": false
+        },
+        {
+          "name": "checked_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "retry_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "provider"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "ai_usage",
+      "source": "backend/app/ai/models.py:9 AIUsage",
+      "purpose_lifecycle": "One row per date/provider including total, atomic budget reservation; no pruning found.",
+      "columns": [
+        {
+          "name": "day",
+          "type": "DATE",
+          "nullable": false
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(30)",
+          "nullable": false
+        },
+        {
+          "name": "requests",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "day",
+        "provider"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "application_control",
+      "source": "backend/app/applications/models.py:69 ApplicationControl",
+      "purpose_lifecycle": "Migration seeds id 1, owner pause/authorization durable. DB does not enforce singleton id.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "auto_authorized",
+          "type": "BOOLEAN",
+          "nullable": false
+        },
+        {
+          "name": "paused",
+          "type": "BOOLEAN",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "apscheduler_jobs",
+      "source": "backend/app/db.py:14 job_table",
+      "purpose_lifecycle": "Scheduler definitions and next run, updated on execution/reschedule; persists across worker restart.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(191)",
+          "nullable": false
+        },
+        {
+          "name": "next_run_time",
+          "type": "FLOAT(25)",
+          "nullable": true
+        },
+        {
+          "name": "job_state",
+          "type": "BYTEA",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_apscheduler_jobs_next_run_time",
+          "columns": [
+            "next_run_time"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "candidate_profile",
+      "source": "backend/app/profile.py:16 CandidateRecord",
+      "purpose_lifecycle": "One editable owner document; overwritten on revision match, old profiles not retained.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "revision",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "document",
+          "type": "JSON",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [
+        "revision >= 1",
+        "id = 1"
+      ],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "company_sources",
+      "source": "backend/app/discovery/models.py:39 CompanySource",
+      "purpose_lifecycle": "Owner-configured provider board registry and cooldown. Upsert or disable, no deletion endpoint.",
+      "columns": [
+        {
+          "name": "kind",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "key",
+          "type": "VARCHAR(100)",
+          "nullable": false
+        },
+        {
+          "name": "company",
+          "type": "VARCHAR(300)",
+          "nullable": false
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false
+        },
+        {
+          "name": "last_attempt_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "kind",
+        "key"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "dispatch_usage",
+      "source": "backend/app/applications/models.py:77 DispatchUsage",
+      "purpose_lifecycle": "One local-date counter for attempts across both transports, no pruning found.",
+      "columns": [
+        {
+          "name": "day",
+          "type": "DATE",
+          "nullable": false
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "day"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "gmail_alert_imports",
+      "source": "backend/app/inbox.py:48 AlertImport",
+      "purpose_lifecycle": "One processed Gmail ID, including mail yielding zero usable links; no replay or pruning policy.",
+      "columns": [
+        {
+          "name": "gmail_id",
+          "type": "VARCHAR(200)",
+          "nullable": false
+        },
+        {
+          "name": "observed_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "gmail_id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "gmail_connections",
+      "source": "backend/app/gmail.py:34 GmailConnection",
+      "purpose_lifecycle": "Single named encrypted mailbox grant, replaced/refreshed/revoked.",
+      "columns": [
+        {
+          "name": "provider",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "ciphertext",
+          "type": "BYTEA",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "provider"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "login_windows",
+      "source": "backend/app/auth.py:37 LoginWindow",
+      "purpose_lifecycle": "Global 15-minute attempt buckets, pruned on successful login.",
+      "columns": [
+        {
+          "name": "window_start",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "window_start"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "oauth_states",
+      "source": "backend/app/gmail.py:42 OAuthState",
+      "purpose_lifecycle": "One-time ten-minute PKCE handoff, consumed by callback; expired state cleanup at authorization, cleared on recovery.",
+      "columns": [
+        {
+          "name": "digest",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "verifier",
+          "type": "BYTEA",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "digest"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_oauth_states_expires_at",
+          "columns": [
+            "expires_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "owner_sessions",
+      "source": "backend/app/auth.py:29 OwnerSession",
+      "purpose_lifecycle": "Opaque-token digest, expiry and password version. Login prunes expired rows, logout removes session.",
+      "columns": [
+        {
+          "name": "digest",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "key_version",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "digest"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_owner_sessions_expires_at",
+          "columns": [
+            "expires_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "posting_reviews",
+      "source": "backend/app/discovery/models.py:49 PostingReview",
+      "purpose_lifecycle": "Current owner assertions per canonical hash, overwritten; not tied to a posting revision.",
+      "columns": [
+        {
+          "name": "url_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "document",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "verified_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "url_hash"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "postings",
+      "source": "backend/app/discovery/models.py:10 Posting",
+      "purpose_lifecycle": "One current snapshot per external source identity. Reobserved rows overwritten, missing board rows inactivated.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "source_kind",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "source_key",
+          "type": "VARCHAR(100)",
+          "nullable": false
+        },
+        {
+          "name": "external_id",
+          "type": "VARCHAR(250)",
+          "nullable": false
+        },
+        {
+          "name": "canonical_url",
+          "type": "VARCHAR(2100)",
+          "nullable": false
+        },
+        {
+          "name": "url_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "active",
+          "type": "BOOLEAN",
+          "nullable": false
+        },
+        {
+          "name": "internship_candidate",
+          "type": "BOOLEAN",
+          "nullable": false
+        },
+        {
+          "name": "document",
+          "type": "JSON",
+          "nullable": false
+        },
+        {
+          "name": "first_seen_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "last_seen_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [
+        [
+          "source_kind",
+          "source_key",
+          "external_id"
+        ]
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_postings_active_candidate",
+          "columns": [
+            "active",
+            "internship_candidate",
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_postings_url_hash",
+          "columns": [
+            "url_hash"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "system_events",
+      "source": "backend/app/operations.py:15 SystemEvent",
+      "purpose_lifecycle": "Append-only operational messages; UI exposes limited recent history, no prune found.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(50)",
+          "nullable": false
+        },
+        {
+          "name": "level",
+          "type": "VARCHAR(15)",
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_system_events_created_at",
+          "columns": [
+            "created_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "telegram_deliveries",
+      "source": "backend/app/notifications.py:19 TelegramDelivery",
+      "purpose_lifecycle": "Deduplicated notification outbox; pending reserved before network, sent/uncertain retained.",
+      "columns": [
+        {
+          "name": "key",
+          "type": "VARCHAR(100)",
+          "nullable": false
+        },
+        {
+          "name": "message",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(16)",
+          "nullable": false
+        },
+        {
+          "name": "changed_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "telegram_id",
+          "type": "VARCHAR(100)",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "key"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_telegram_deliveries_state",
+          "columns": [
+            "state"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "table": "worker_heartbeats",
+      "source": "backend/app/operations.py:46 WorkerHeartbeat",
+      "purpose_lifecycle": "Refresh id 1 every 20 seconds; other IDs not DB-forbidden.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "checked_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": []
+    },
+    {
+      "table": "documents",
+      "source": "backend/app/documents.py:31 Document",
+      "purpose_lifecycle": "Append-only version rows for profile revision and optional job. Bytes live in DB until operator retention.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "posting_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "profile_revision",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "language",
+          "type": "VARCHAR(2)",
+          "nullable": false
+        },
+        {
+          "name": "content_type",
+          "type": "VARCHAR(80)",
+          "nullable": false
+        },
+        {
+          "name": "content",
+          "type": "BYTEA",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_documents_posting_id",
+          "columns": [
+            "posting_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "column": "posting_id",
+          "target": "postings.id",
+          "on_delete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "table": "applications",
+      "source": "backend/app/applications/models.py:25 Application",
+      "purpose_lifecycle": "Durable application per canonical URL with posting and version links, persists through all outcomes.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "posting_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "url_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "VARCHAR(2100)",
+          "nullable": false
+        },
+        {
+          "name": "company",
+          "type": "VARCHAR(300)",
+          "nullable": false
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(300)",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": true
+        },
+        {
+          "name": "send_started_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": true
+        },
+        {
+          "name": "last_inbox_sync_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": true
+        },
+        {
+          "name": "cv_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "email_id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "recipient",
+          "type": "VARCHAR(254)",
+          "nullable": true
+        },
+        {
+          "name": "recipient_evidence",
+          "type": "VARCHAR(2100)",
+          "nullable": true
+        },
+        {
+          "name": "gmail_message_id",
+          "type": "VARCHAR(200)",
+          "nullable": true
+        },
+        {
+          "name": "gmail_thread_id",
+          "type": "VARCHAR(200)",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [
+        [
+          "posting_id"
+        ],
+        [
+          "url_hash"
+        ],
+        [
+          "gmail_message_id"
+        ]
+      ],
+      "checks": [
+        "status IN ('draft','pending_review','approved','dry_run','sending','submitted','uncertain','replied','interview','offer','rejected','withdrawn')"
+      ],
+      "indexes": [
+        {
+          "name": "ix_applications_gmail_thread_id",
+          "columns": [
+            "gmail_thread_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_applications_status",
+          "columns": [
+            "status"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "column": "cv_id",
+          "target": "documents.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "email_id",
+          "target": "documents.id",
+          "on_delete": "RESTRICT"
+        },
+        {
+          "column": "posting_id",
+          "target": "postings.id",
+          "on_delete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "table": "application_events",
+      "source": "backend/app/applications/models.py:56 ApplicationEvent",
+      "purpose_lifecycle": "Append on state/evidence changes; UI returns entire per-application history.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "application_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "actor",
+          "type": "VARCHAR(30)",
+          "nullable": false
+        },
+        {
+          "name": "detail",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_application_events_application_id",
+          "columns": [
+            "application_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "column": "application_id",
+          "target": "applications.id",
+          "on_delete": "RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "followups",
+      "source": "backend/app/followups.py:24 FollowUp",
+      "purpose_lifecycle": "At most one draft per application; close, dismiss, or hide after reply.",
+      "columns": [
+        {
+          "name": "application_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "due_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(240)",
+          "nullable": false
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(20)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "application_id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [],
+      "foreign_keys": [
+        {
+          "column": "application_id",
+          "target": "applications.id",
+          "on_delete": "RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "inbox_messages",
+      "source": "backend/app/inbox.py:34 InboxMessage",
+      "purpose_lifecycle": "One row per Gmail message ID with classified excerpt. Insert-on-conflict suppresses repeat ingestion.",
+      "columns": [
+        {
+          "name": "gmail_id",
+          "type": "VARCHAR(200)",
+          "nullable": false
+        },
+        {
+          "name": "application_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "sender",
+          "type": "VARCHAR(500)",
+          "nullable": false
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(500)",
+          "nullable": false
+        },
+        {
+          "name": "snippet",
+          "type": "TEXT",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(24)",
+          "nullable": false
+        },
+        {
+          "name": "received_at",
+          "type": "TIMESTAMP WITH TIME ZONE",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "gmail_id"
+      ],
+      "unique": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "ix_inbox_messages_application_id",
+          "columns": [
+            "application_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_inbox_messages_received_at",
+          "columns": [
+            "received_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "column": "application_id",
+          "target": "applications.id",
+          "on_delete": "RESTRICT"
+        }
+      ]
+    },
+    {
+      "table": "alembic_version",
+      "source": "backend/migrations/env.py:40",
+      "purpose_lifecycle": "Alembic-managed current migration revision; running DB reported 0019_ai_claims.",
+      "columns": [
+        {
+          "name": "version_num",
+          "type": "VARCHAR(32)",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "version_num"
+      ],
+      "indexes": [],
+      "checks": [],
+      "unique": [],
+      "foreign_keys": []
+    }
+  ],
+  "application_state_machine": {
+    "manual": {
+      "draft": [
+        "pending_review",
+        "submitted",
+        "withdrawn"
+      ],
+      "pending_review": [
+        "draft",
+        "submitted",
+        "withdrawn"
+      ],
+      "approved": [
+        "draft",
+        "submitted",
+        "withdrawn"
+      ],
+      "dry_run": [
+        "draft",
+        "submitted",
+        "withdrawn"
+      ],
+      "uncertain": [
+        "submitted",
+        "withdrawn"
+      ],
+      "submitted": [
+        "interview",
+        "offer",
+        "rejected",
+        "replied",
+        "withdrawn"
+      ],
+      "replied": [
+        "interview",
+        "offer",
+        "rejected",
+        "withdrawn"
+      ],
+      "interview": [
+        "offer",
+        "rejected",
+        "withdrawn"
+      ]
+    },
+    "operations": {
+      "create": [
+        "draft"
+      ],
+      "history_import": [
+        "submitted",
+        "replied",
+        "interview",
+        "offer",
+        "rejected",
+        "withdrawn"
+      ],
+      "prepare": "draft/pending_review/dry_run -> pending_review",
+      "approve": "pending_review/dry_run -> approved",
+      "preview_mime": "approved/pending_review/dry_run -> dry_run",
+      "reserve_email": "approved or autonomous pending_review -> sending",
+      "reserve_confirmed_employer_form": "draft/pending_review/approved/dry_run -> sending",
+      "verify_remote": "sending -> submitted/uncertain; late Gmail evidence may move uncertain -> submitted",
+      "stale_sending": "sending -> uncertain after 5 minutes on worker sweep",
+      "first_thread_reply": "submitted -> replied",
+      "other_thread_replies": "append event without change"
+    },
+    "states": [
+      "draft",
+      "pending_review",
+      "approved",
+      "dry_run",
+      "sending",
+      "submitted",
+      "uncertain",
+      "replied",
+      "interview",
+      "offer",
+      "rejected",
+      "withdrawn"
+    ],
+    "terminal_manual_states": [
+      "offer",
+      "rejected",
+      "withdrawn"
+    ],
+    "source": [
+      "backend/app/applications/models.py:9",
+      "backend/app/applications/tracking.py:18",
+      "backend/app/applications/submission.py:87",
+      "backend/app/applications/delivery.py:181",
+      "backend/app/applications/forms.py:192",
+      "backend/app/inbox.py:83"
+    ]
+  },
+  "dependency_versions": {
+    "python_lock": {
+      "alembic": "1.20.1",
+      "annotated-doc": "0.0.7",
+      "annotated-types": "0.8.0",
+      "anyio": "4.16.0",
+      "apscheduler": "3.11.3",
+      "beautifulsoup4": "4.15.0",
+      "brotli": "1.2.1",
+      "brotlicffi": "1.2.1.0",
+      "certifi": "2026.11.20",
+      "cffi": "2.1.1",
+      "click": "8.5.1",
+      "colorama": "0.4.6",
+      "cryptography": "48.0.1",
+      "cssselect2": "0.10.1",
+      "dnspython": "2.9.2",
+      "email-validator": "2.4.0",
+      "fastapi": "0.166.0",
+      "fonttools": "4.69.1",
+      "greenlet": "3.5.6",
+      "h11": "0.16.0",
+      "httpcore": "1.0.9",
+      "httpx": "0.29.0",
+      "idna": "3.21",
+      "iniconfig": "2.3.1",
+      "internship-hunter": "0.1.0",
+      "jinja2": "3.1.6",
+      "mako": "1.4.3",
+      "markupsafe": "3.0.4",
+      "opentelemetry-api": "1.46.1",
+      "packaging": "26.4",
+      "pillow": "13.0.0",
+      "pluggy": "1.7.0",
+      "psycopg": "3.3.10",
+      "psycopg-binary": "3.3.10",
+      "pycparser": "3.12",
+      "pydantic": "2.14.4",
+      "pydantic-core": "2.50.5",
+      "pydyf": "0.13.0",
+      "pygments": "2.21.0",
+      "pypdf": "7.3.1",
+      "pyphen": "0.19.0",
+      "pytest": "9.2.0",
+      "ruff": "0.17.6",
+      "soupsieve": "4.1.4",
+      "sqlalchemy": "2.0.59",
+      "starlette": "1.10.0",
+      "tinycss2": "1.5.1",
+      "tinyhtml5": "2.1.0",
+      "typing-extensions": "4.16.0",
+      "typing-inspection": "0.4.5",
+      "tzdata": "2026.6",
+      "tzlocal": "5.4.5",
+      "uvicorn": "0.56.0",
+      "weasyprint": "70.0",
+      "webencodings": "0.6.1",
+      "zopfli": "0.4.3"
+    },
+    "npm_lock": {
+      "node_modules/@jridgewell/gen-mapping": "0.3.13",
+      "node_modules/@jridgewell/remapping": "2.3.5",
+      "node_modules/@jridgewell/resolve-uri": "3.1.3",
+      "node_modules/@jridgewell/sourcemap-codec": "1.6.0",
+      "node_modules/@jridgewell/trace-mapping": "0.3.31",
+      "node_modules/@oxc-project/types": "0.161.0",
+      "node_modules/@playwright/test": "1.65.2",
+      "node_modules/@radix-ui/react-compose-refs": "1.1.7",
+      "node_modules/@radix-ui/react-slot": "1.5.3",
+      "node_modules/@radix-ui/utils": "0.0.5",
+      "node_modules/@rolldown/binding-android-arm-eabi": "1.4.0",
+      "node_modules/@rolldown/binding-android-arm64": "1.4.0",
+      "node_modules/@rolldown/binding-darwin-arm64": "1.4.0",
+      "node_modules/@rolldown/binding-darwin-x64": "1.4.0",
+      "node_modules/@rolldown/binding-freebsd-x64": "1.4.0",
+      "node_modules/@rolldown/binding-linux-arm-gnueabihf": "1.4.0",
+      "node_modules/@rolldown/binding-linux-arm64-gnu": "1.4.0",
+      "node_modules/@rolldown/binding-linux-arm64-musl": "1.4.0",
+      "node_modules/@rolldown/binding-linux-ppc64-gnu": "1.4.0",
+      "node_modules/@rolldown/binding-linux-s390x-gnu": "1.4.0",
+      "node_modules/@rolldown/binding-linux-x64-gnu": "1.4.0",
+      "node_modules/@rolldown/binding-linux-x64-musl": "1.4.0",
+      "node_modules/@rolldown/binding-openharmony-arm64": "1.4.0",
+      "node_modules/@rolldown/binding-wasm32-wasi": "1.4.0",
+      "node_modules/@rolldown/binding-win32-arm64-msvc": "1.4.0",
+      "node_modules/@rolldown/binding-win32-x64-msvc": "1.4.0",
+      "node_modules/@rolldown/pluginutils": "1.1.2",
+      "node_modules/@tailwindcss/node": "4.3.5",
+      "node_modules/@tailwindcss/oxide": "4.3.5",
+      "node_modules/@tailwindcss/oxide-android-arm64": "4.3.5",
+      "node_modules/@tailwindcss/oxide-darwin-arm64": "4.3.5",
+      "node_modules/@tailwindcss/oxide-darwin-x64": "4.3.5",
+      "node_modules/@tailwindcss/oxide-freebsd-x64": "4.3.5",
+      "node_modules/@tailwindcss/oxide-linux-arm-gnueabihf": "4.3.5",
+      "node_modules/@tailwindcss/oxide-linux-arm64-gnu": "4.3.5",
+      "node_modules/@tailwindcss/oxide-linux-arm64-musl": "4.3.5",
+      "node_modules/@tailwindcss/oxide-linux-x64-gnu": "4.3.5",
+      "node_modules/@tailwindcss/oxide-linux-x64-musl": "4.3.5",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi": "4.3.5",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core": "1.11.3",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime": "1.11.3",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads": "1.2.3",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime": "1.2.2",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util": "0.10.3",
+      "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib": "2.8.1",
+      "node_modules/@tailwindcss/oxide-win32-arm64-msvc": "4.3.5",
+      "node_modules/@tailwindcss/oxide-win32-x64-msvc": "4.3.5",
+      "node_modules/@tailwindcss/vite": "4.3.5",
+      "node_modules/@tanstack/query-core": "5.108.7",
+      "node_modules/@tanstack/react-query": "5.108.7",
+      "node_modules/@types/react": "19.3.3",
+      "node_modules/@types/react-dom": "19.3.0",
+      "node_modules/@vitejs/plugin-react": "6.3.1",
+      "node_modules/class-variance-authority": "0.7.1",
+      "node_modules/clsx": "2.1.1",
+      "node_modules/cookie": "1.1.1",
+      "node_modules/csstype": "3.2.4",
+      "node_modules/detect-libc": "2.1.2",
+      "node_modules/enhanced-resolve": "5.27.2",
+      "node_modules/fdir": "6.5.0",
+      "node_modules/fsevents": "2.3.3",
+      "node_modules/graceful-fs": "4.2.12",
+      "node_modules/jiti": "2.7.0",
+      "node_modules/lightningcss": "1.33.0",
+      "node_modules/lightningcss-android-arm64": "1.33.0",
+      "node_modules/lightningcss-darwin-arm64": "1.33.0",
+      "node_modules/lightningcss-darwin-x64": "1.33.0",
+      "node_modules/lightningcss-freebsd-x64": "1.33.0",
+      "node_modules/lightningcss-linux-arm-gnueabihf": "1.33.0",
+      "node_modules/lightningcss-linux-arm64-gnu": "1.33.0",
+      "node_modules/lightningcss-linux-arm64-musl": "1.33.0",
+      "node_modules/lightningcss-linux-x64-gnu": "1.33.0",
+      "node_modules/lightningcss-linux-x64-musl": "1.33.0",
+      "node_modules/lightningcss-win32-arm64-msvc": "1.33.0",
+      "node_modules/lightningcss-win32-x64-msvc": "1.33.0",
+      "node_modules/lucide-react": "1.89.0",
+      "node_modules/magic-string": "1.4.5",
+      "node_modules/nanoid": "3.3.20",
+      "node_modules/napi-windows-process-start-time": "0.1.0",
+      "node_modules/picocolors": "1.1.1",
+      "node_modules/picomatch": "4.0.7",
+      "node_modules/playwright": "1.65.2",
+      "node_modules/playwright-core": "1.65.2",
+      "node_modules/postcss": "8.5.34",
+      "node_modules/react": "19.3.1",
+      "node_modules/react-dom": "19.3.1",
+      "node_modules/react-router": "7.18.7",
+      "node_modules/react-router-dom": "7.18.7",
+      "node_modules/rolldown": "1.4.0",
+      "node_modules/scheduler": "0.28.0",
+      "node_modules/set-cookie-parser": "2.7.3",
+      "node_modules/source-map-js": "1.3.0",
+      "node_modules/tailwind-merge": "3.7.3",
+      "node_modules/tailwindcss": "4.3.5",
+      "node_modules/tapable": "2.3.6",
+      "node_modules/tinyglobby": "0.2.17",
+      "node_modules/typescript": "5.9.3",
+      "node_modules/vite": "8.4.2"
+    },
+    "frontend_direct": {
+      "@radix-ui/react-slot": "1.5.3",
+      "@tanstack/react-query": "5.108.7",
+      "class-variance-authority": "0.7.1",
+      "clsx": "2.1.1",
+      "lucide-react": "1.89.0",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "react-router-dom": "7.18.7",
+      "tailwind-merge": "3.7.3",
+      "@playwright/test": "1.65.2",
+      "@tailwindcss/vite": "4.3.5",
+      "@types/react": "19.3.3",
+      "@types/react-dom": "19.3.0",
+      "@vitejs/plugin-react": "6.3.1",
+      "tailwindcss": "4.3.5",
+      "typescript": "5.9.3",
+      "vite": "8.4.2"
+    }
+  },
+  "audit_scope": {
+    "mode": "read-only audit of existing implementation",
+    "external_actions": [
+      "one anonymous Ashby board read"
+    ],
+    "production_database_reads": [
+      "company_sources identifiers and enabled state: zero rows",
+      "alembic_version: 0019_ai_claims"
+    ],
+    "excluded": [
+      "private candidate data",
+      "actual credentials",
+      "owner mailbox content",
+      "real submissions",
+      "live deployment"
+    ]
+  },
+  "architecture_summary": {
+    "backend": "Owner-scoped FastAPI modular monolith over SQLAlchemy + PostgreSQL, shared by API and worker. Alembic migrator runs before services.",
+    "frontend": "React/Vite/TypeScript, React Router nested shell and TanStack Query cache; Caddy static fallback plus same-origin API reverse proxy.",
+    "worker": "Dedicated APScheduler with PostgreSQL job store and advisory lease, 8 persistent schedules, no browser or broker.",
+    "deployment": "Compose and optional OCI/Caddy TLS overlay, database and backup volumes; local builds, fresh migration and clean restart verified. No live OCI validation.",
+    "maturity": "Owner-operated dry-run workflow demonstrated; unattended discovery-to-application pipeline incomplete.",
+    "source": [
+      "backend/app/main.py:19",
+      "backend/app/worker.py:110",
+      "backend/app/db.py:14",
+      "frontend/src/main.tsx:31",
+      "compose.yaml:1",
+      "compose.oci.yaml:1",
+      "deployment/Caddyfile:1"
+    ]
+  },
+  "features": [
+    {
+      "feature": "Public ATS adapters",
+      "intended": "Find real postings",
+      "actual": "Configured boards only; Ashby public read returned 31",
+      "status": "VERIFIED WORKING",
+      "verification": "One Ashby read; other adapters use fixtures or historical public runs",
+      "severity": "High coverage limitation",
+      "source": "backend/app/discovery/ats.py:29"
+    },
+    {
+      "feature": "Source onboarding",
+      "intended": "Continuous relevant source coverage",
+      "actual": "Owner supplies every board; zero rows on installed system",
+      "status": "BLOCKED BY CONFIGURATION",
+      "verification": "Read-only installation query",
+      "severity": "High",
+      "source": "backend/app/discovery/service.py:90"
+    },
+    {
+      "feature": "Open-web or new-company search",
+      "intended": "Find permitted employers outside supplied boards",
+      "actual": "No discovery adapter for general search, RSS or arbitrary career pages",
+      "status": "NOT IMPLEMENTED",
+      "verification": "Registry inspected",
+      "severity": "High",
+      "source": "backend/app/discovery/ats.py:190"
+    },
+    {
+      "feature": "Recruitment imports",
+      "intended": "Process announced vacancies",
+      "actual": "Manual EML plus supplied company/URL works; Gmail label recognizes narrow set of direct links",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Manual E2E; mailbox parser fixtures",
+      "severity": "Medium",
+      "source": "backend/app/discovery/email_import.py:19"
+    },
+    {
+      "feature": "Profile and facts",
+      "intended": "Use verified candidate data",
+      "actual": "Revisioned owner profile; free-text facts lack structured requirements comparison",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Save/read E2E; consumer inspection",
+      "severity": "High",
+      "source": "backend/app/profile.py:16"
+    },
+    {
+      "feature": "Canonical URL dedup",
+      "intended": "Prevent repeated identical applications",
+      "actual": "Database uniqueness blocks canonical identity; different URLs for same vacancy evade it",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Tests and schema inspection",
+      "severity": "High",
+      "source": "backend/app/applications/models.py:36"
+    },
+    {
+      "feature": "Deterministic matching",
+      "intended": "Rank skill overlap independently of AI",
+      "actual": "Scores reproducible with eligible/review/excluded and reasons",
+      "status": "VERIFIED WORKING",
+      "verification": "Isolated score probes",
+      "severity": "Medium fit limitation",
+      "source": "backend/app/discovery/matching.py:83"
+    },
+    {
+      "feature": "Eligibility freshness",
+      "intended": "Require current verified essentials",
+      "actual": "Old paid overlay overrides newly unpaid listing",
+      "status": "BROKEN",
+      "verification": "Reproduced in merge probe",
+      "severity": "High",
+      "source": "backend/app/discovery/matching.py:115"
+    },
+    {
+      "feature": "Duration ranges",
+      "intended": "Certify at least four months",
+      "actual": "Two-to-six-month description recorded as six",
+      "status": "BROKEN",
+      "verification": "Reproduced in eligibility probe",
+      "severity": "High",
+      "source": "backend/app/discovery/evidence.py:19"
+    },
+    {
+      "feature": "Credential and role fit",
+      "intended": "Avoid unsuitable matches",
+      "actual": "Senior-title/technical markers only; explicit mandatory PhD and experience still eligible/100",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Reproduced",
+      "severity": "High",
+      "source": "backend/app/discovery/eligibility.py:82"
+    },
+    {
+      "feature": "AI provider and budget path",
+      "intended": "Explain fit without paid fallback",
+      "actual": "OpenRouter/Gemini/local gated; bounded and cached; explanations optional",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Provider fixtures and recorded earlier local inference; no live cloud calls here",
+      "severity": "Medium",
+      "source": "backend/app/ai/service.py:85"
+    },
+    {
+      "feature": "ChatGPT subscription",
+      "intended": "Use official plan entitlement only if approved",
+      "actual": "No production provider, grant, client registration or runtime model",
+      "status": "NOT IMPLEMENTED",
+      "verification": "Registry and T00 documentation",
+      "severity": "Low; optional",
+      "source": "backend/app/ai/providers.py:116"
+    },
+    {
+      "feature": "CV and draft generation",
+      "intended": "Export verified materials",
+      "actual": "Versioned searchable PDF and EN/FR template JSON",
+      "status": "VERIFIED WORKING",
+      "verification": "Synthetic PDF text extraction, template outputs and E2E",
+      "severity": "Medium personalization limitation",
+      "source": "backend/app/documents.py:66"
+    },
+    {
+      "feature": "CV contact block",
+      "intended": "Give employer a reply address",
+      "actual": "Verified email missing in generated PDF",
+      "status": "BROKEN",
+      "verification": "Reproduced PDF text probe",
+      "severity": "High",
+      "source": "backend/app/documents.py:66"
+    },
+    {
+      "feature": "Owner review and dry run",
+      "intended": "Review package without contacting employer",
+      "actual": "MIME preview with selected versions and event history",
+      "status": "VERIFIED WORKING",
+      "verification": "Chromium dry-run workflow",
+      "severity": "Low",
+      "source": "backend/app/applications/submission.py:133"
+    },
+    {
+      "feature": "Autonomous pipeline",
+      "intended": "Discover then safely prepare and transmit qualifying applications",
+      "actual": "Email dispatcher selects already prepared applications, no automatic package creation",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Control and transport fixtures; no live send",
+      "severity": "High",
+      "source": "backend/app/applications/delivery.py:271"
+    },
+    {
+      "feature": "Gmail OAuth and sending",
+      "intended": "Durable consent, verified sent-copy evidence",
+      "actual": "Real OAuth/refresh/send paths; owner mailbox required for live validation",
+      "status": "BLOCKED BY CONFIGURATION",
+      "verification": "Mock transport; no authorized live mailbox exercised",
+      "severity": "High operational",
+      "source": "backend/app/gmail.py:151"
+    },
+    {
+      "feature": "Authorized Greenhouse form",
+      "intended": "Submit to an authorized employer with confirmed answers",
+      "actual": "Single configured board, manually confirmed multipart submission",
+      "status": "BLOCKED BY CONFIGURATION",
+      "verification": "Required-field/key fixtures, receipt handling source-traced, no authorized live employer",
+      "severity": "Medium",
+      "source": "backend/app/applications/forms.py:192"
+    },
+    {
+      "feature": "Generic browser form submission",
+      "intended": "Operate supported online forms safely",
+      "actual": "No general browser or other ATS writer",
+      "status": "NOT IMPLEMENTED",
+      "verification": "Form registry/worker inspection",
+      "severity": "Low; prefer manual fallback",
+      "source": "backend/app/applications/forms.py:88"
+    },
+    {
+      "feature": "Tracking and follow-ups",
+      "intended": "Record outcomes and prepare follow-up",
+      "actual": "Real event history and drafts; replies rely on existing Gmail thread, later outcomes manual",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Dry-run timeline, inbox/follow-up fixtures",
+      "severity": "Medium",
+      "source": "backend/app/inbox.py:84"
+    },
+    {
+      "feature": "Owner dashboard and routes",
+      "intended": "Responsive private navigation backed by real records",
+      "actual": "11 persistent-layout sidebar destinations, nested details and cookie auth",
+      "status": "VERIFIED WORKING",
+      "verification": "Chromium navigation, direct loads and session-loss tests",
+      "severity": "Low",
+      "source": "frontend/src/main.tsx:31"
+    },
+    {
+      "feature": "Telemetry and alerts",
+      "intended": "Report health, matches and operational problems",
+      "actual": "DB heartbeat, system events, Telegram outbox; uncertain sends can remain stuck",
+      "status": "PARTIALLY IMPLEMENTED",
+      "verification": "Source and fixture review; no real Telegram message",
+      "severity": "Medium",
+      "source": "backend/app/notifications.py:107"
+    },
+    {
+      "feature": "Scheduler and migrations",
+      "intended": "Continue discovery after restart",
+      "actual": "Persistent jobs, single active worker lease, fresh schema at head",
+      "status": "VERIFIED WORKING",
+      "verification": "Isolated PostgreSQL migration and restart check",
+      "severity": "Medium job-health limitation",
+      "source": "backend/app/worker.py:110"
+    },
+    {
+      "feature": "OCI continuous operation",
+      "intended": "Sustain safe deployment and recovery",
+      "actual": "Production overlay passes local config; host provisioning, ARM runtime and off-site recovery unverified",
+      "status": "IMPLEMENTED BUT UNTESTED",
+      "verification": "Local checks only for target-specific claim",
+      "severity": "High operational",
+      "source": "scripts/deploy-oci.sh:14"
+    }
+  ],
+  "implemented_features": [
+    "Public ATS adapters",
+    "Recruitment imports",
+    "Profile and facts",
+    "Canonical URL dedup",
+    "Deterministic matching",
+    "Credential and role fit",
+    "AI provider and budget path",
+    "CV and draft generation",
+    "Owner review and dry run",
+    "Autonomous pipeline",
+    "Gmail OAuth and sending",
+    "Authorized Greenhouse form",
+    "Tracking and follow-ups",
+    "Owner dashboard and routes",
+    "Telemetry and alerts",
+    "Scheduler and migrations",
+    "OCI continuous operation"
+  ],
+  "broken_features": [
+    "Eligibility freshness",
+    "Duration ranges",
+    "CV contact block"
+  ],
+  "missing_features": [
+    "Open-web or new-company search",
+    "ChatGPT subscription",
+    "Generic browser form submission",
+    "Vacancy identity across unrelated URLs",
+    "Owner-review invalidation on material listing change",
+    "Automatic source-to-prepared-package path",
+    "Job-specific durable failure/freshness dashboard",
+    "Employer reply association across Gmail threads"
+  ],
+  "prioritized_findings": [
+    {
+      "id": "F01",
+      "priority": "P0",
+      "problem": "No active discovery coverage in observed install",
+      "root_cause": "Every public feed requires an owner-entered board; empty registry is a healthy no-op",
+      "code_references": "backend/app/worker.py:26, backend/app/discovery/service.py:90, frontend/src/settings.tsx:32",
+      "suggested_solution": "Onboard approved MA and Morocco-eligible remote employers; expose last successful scan, counts and coverage gaps",
+      "dependencies": "Owner-approved board identifiers and terms",
+      "complexity": "Small initially",
+      "expected_benefit": "Supply real candidates for the pipeline",
+      "acceptance_criteria": "Owner validates source list; scheduled scans produce attributable counts, or explicit zero/failure, without opening UI"
+    },
+    {
+      "id": "F02",
+      "priority": "P0",
+      "problem": "Outdated review can authorize unsuitable submission",
+      "root_cause": "Owner overlay has no observed-version binding and wins over contradictory current data",
+      "code_references": "backend/app/discovery/matching.py:115, backend/app/applications/delivery.py:197",
+      "suggested_solution": "Bind evidence and approvals to material listing fields; invalidate on change before reservation",
+      "dependencies": "Source snapshot and review migration",
+      "complexity": "Medium",
+      "expected_benefit": "Prevent acting on contradicted or outdated conditions",
+      "acceptance_criteria": "A paid-to-unpaid change after approval blocks both transports, explains conflict and demands new evidence"
+    },
+    {
+      "id": "F03",
+      "priority": "P0",
+      "problem": "Ambiguous duration can certify eligibility",
+      "root_cause": "Single positive number parsed from a range loses its lower bound",
+      "code_references": "backend/app/discovery/evidence.py:19, backend/app/discovery/eligibility.py:82",
+      "suggested_solution": "Represent bounds and ambiguity; route unresolved lower bounds to review",
+      "dependencies": "EN/FR evidence fixtures",
+      "complexity": "Small–medium",
+      "expected_benefit": "Prevent shorter internships from being auto-selected",
+      "acceptance_criteria": "2–6 months and 2 à 6 mois never certify four; explicit four-month fixtures pass"
+    },
+    {
+      "id": "F04",
+      "priority": "P0",
+      "problem": "No path from discovered role to reviewable application package",
+      "root_cause": "Scanning, drafting, document creation and recipient attestation are independent owner commands",
+      "code_references": "backend/app/applications/submission.py:87, backend/app/documents.py:142, backend/app/applications/delivery.py:271",
+      "suggested_solution": "Stage idempotent review packages only when role and published destination are evidenced; queue missing fields for owner",
+      "dependencies": "Current eligibility, verified contact fields, source permission",
+      "complexity": "Large",
+      "expected_benefit": "Reduce manual work without premature sending",
+      "acceptance_criteria": "One qualifying fixture yields one reviewable package on repeated runs; ambiguous address never leaves review; dry-run emits no external action"
+    },
+    {
+      "id": "F05",
+      "priority": "P1",
+      "problem": "Keyword score overstates qualification",
+      "root_cause": "Few matched words saturate denominator and degree/experience requirements are ignored",
+      "code_references": "backend/app/discovery/eligibility.py:82, backend/app/discovery/matching.py:83",
+      "suggested_solution": "Separate mandatory unknowns from descriptive skill coverage; show evidence and confidence limits",
+      "dependencies": "Candidate evidence and requirement taxonomy",
+      "complexity": "Medium",
+      "expected_benefit": "Improve shortlist precision",
+      "acceptance_criteria": "PhD/experience fixture with no proof is flagged; missing mandatory facts block autonomy at score 100"
+    },
+    {
+      "id": "F06",
+      "priority": "P1",
+      "problem": "Cross-site duplicates and reposts",
+      "root_cause": "URL hash conflates identity and destination",
+      "code_references": "backend/app/discovery/service.py:99, backend/app/applications/tracking.py:121",
+      "suggested_solution": "Link confident external vacancy identifiers; present ambiguous duplicates for review before dispatch",
+      "dependencies": "Source/company evidence, existing history migration",
+      "complexity": "Medium–large",
+      "expected_benefit": "Avoid duplicate outreach without hiding new openings",
+      "acceptance_criteria": "Same employer requisition under two URLs yields at most one reservation; independent repost remains reviewable"
+    },
+    {
+      "id": "F07",
+      "priority": "P0",
+      "problem": "Generated CV omits verified reply contact",
+      "root_cause": "Template inputs select facts but omit email group",
+      "code_references": "backend/app/documents.py:66, backend/app/templates/cv.html:1",
+      "suggested_solution": "Render verified primary contact and validate PDF text including long bilingual profiles",
+      "dependencies": "Verified contact fact and synthetic fixtures",
+      "complexity": "Small",
+      "expected_benefit": "Make exported CV actionable",
+      "acceptance_criteria": "EN and FR exports contain verified contact, omit unverified contact and pass extraction/layout checks"
+    },
+    {
+      "id": "F08",
+      "priority": "P1",
+      "problem": "Real provider lifecycle unproven",
+      "root_cause": "Mock receipts validate internal expectations only; actual consent, expiry and evidence depend on external configuration",
+      "code_references": "backend/app/gmail.py:151, backend/app/applications/delivery.py:146, backend/app/applications/forms.py:192",
+      "suggested_solution": "Create owner-authorized controlled mailbox/receipt verification protocol, distinguish provider acceptance from delivery",
+      "dependencies": "Dedicated accounts and employer permission for form tests",
+      "complexity": "Medium plus external dependency",
+      "expected_benefit": "Establish exactly what may be enabled safely",
+      "acceptance_criteria": "Record sanitized consent, refresh, controlled receipt and ambiguous-send reconciliation; live applications remain disabled during verification"
+    },
+    {
+      "id": "F09",
+      "priority": "P1",
+      "problem": "Blocked rows starve dispatch queue",
+      "root_cause": "Oldest 100 rescanned without persisted block cause or next-check time",
+      "code_references": "backend/app/applications/delivery.py:271",
+      "suggested_solution": "Persist blocking reason and eligibility-to-retry time for pre-reservation failures; retain uncertain-send prohibition",
+      "dependencies": "Queue migration, distinction between blocked and transmitted",
+      "complexity": "Medium",
+      "expected_benefit": "Fairness and recoverable dispatch",
+      "acceptance_criteria": "101st valid prepared item is selected despite first 100 blocked; ambiguous item is never dispatched again"
+    },
+    {
+      "id": "F10",
+      "priority": "P1",
+      "problem": "Worker heartbeat and local green builds mask operational outages",
+      "root_cause": "Liveness is independent of individual jobs, volume backups and release compatibility",
+      "code_references": "backend/app/operations.py:53, backend/app/backup.py:61, scripts/deploy-oci.sh:14",
+      "suggested_solution": "Track job success/freshness and backup age, rehearse off-host restore and controlled deployment with worker drain",
+      "dependencies": "Owner-authorized OCI staging, recovery keys and pinned release",
+      "complexity": "Medium–large",
+      "expected_benefit": "Detect silent failures and recover from host loss",
+      "acceptance_criteria": "Alert on overdue jobs and failed snapshots; document successful clean restore plus target-architecture smoke test"
+    },
+    {
+      "id": "F11",
+      "priority": "P1",
+      "problem": "Credential-like example defaults and privileged DB trust",
+      "root_cause": "Sample values can be copied unchanged; runtime role has broad data access",
+      "code_references": ".env.example:1, backend/app/auth.py:66, compose.yaml:7",
+      "suggested_solution": "Use unmistakably empty/generated credentials, validate config on startup and separate runtime/migration DB privileges",
+      "dependencies": "Operator migration/rotation plan",
+      "complexity": "Medium",
+      "expected_benefit": "Avoid insecure reuse and installation lockout",
+      "acceptance_criteria": "Fresh setup rejects shared defaults before exposure and runtime role cannot alter schema"
+    },
+    {
+      "id": "F12",
+      "priority": "P2",
+      "problem": "Lists and diagnostics degrade with history",
+      "root_cause": "Python re-evaluates top K; app detail resolves from bounded collection; UI lacks precise source errors",
+      "code_references": "backend/app/discovery/matching.py:158, backend/app/overview.py:18, frontend/src/applications.tsx:30",
+      "suggested_solution": "Measure real query plans, add keyed detail reads and surface per-source outcomes and validation feedback",
+      "dependencies": "Representative synthetic volume and latency target",
+      "complexity": "Medium",
+      "expected_benefit": "Maintainable, usable long-lived dataset",
+      "acceptance_criteria": "Old deep links resolve beyond first 200 and measured list performance/plan meets agreed load budget"
+    },
+    {
+      "id": "F13",
+      "priority": "P3",
+      "problem": "Optional AI can consume quota re-explaining popular items",
+      "root_cause": "Recurring top selection and cache keys have no owner-value or coverage metric",
+      "code_references": "backend/app/discovery/matching.py:226, backend/app/ai/service.py:85",
+      "suggested_solution": "Prioritize new eligible items only when enabled and measure cache hits/explanations used",
+      "dependencies": "Evidence that explanations change review decisions",
+      "complexity": "Small–medium",
+      "expected_benefit": "Preserve free allowance for useful analysis",
+      "acceptance_criteria": "Repeated unchanged listing generates no extra external request; deterministic workflow always available"
+    }
+  ],
+  "probe_results": {
+    "marrakech": [
+      "eligible",
+      100,
+      4,
+      []
+    ],
+    "worldwide_text": [
+      "review",
+      100,
+      4,
+      [
+        "Verify remote eligibility from the candidate’s country"
+      ]
+    ],
+    "us_structured": [
+      "excluded",
+      0,
+      4,
+      [
+        "Remote listing excludes the candidate’s country"
+      ]
+    ],
+    "pay_unknown": [
+      "review",
+      100,
+      4,
+      [
+        "Verify compensation"
+      ]
+    ],
+    "duration_unknown": [
+      "review",
+      100,
+      null,
+      [
+        "Verify internship duration"
+      ]
+    ],
+    "unpaid": [
+      "excluded",
+      0,
+      4,
+      [
+        "Unpaid internship"
+      ]
+    ],
+    "range": [
+      "eligible",
+      100,
+      6,
+      []
+    ],
+    "required_degree": [
+      "eligible",
+      100,
+      4,
+      []
+    ],
+    "electrical": [
+      "eligible",
+      100,
+      4,
+      []
+    ],
+    "three_skills": [
+      "eligible",
+      67,
+      4,
+      []
+    ],
+    "no_tokens": [
+      "eligible",
+      0,
+      4,
+      []
+    ],
+    "paid_negation": [
+      "review",
+      100,
+      4,
+      [
+        "Verify compensation"
+      ]
+    ],
+    "worldwide_verified": [
+      "eligible",
+      100,
+      4,
+      []
+    ],
+    "old_review_over_new_unpaid": true,
+    "pdf": {
+      "pages": 1,
+      "name_present": true,
+      "verified_email_present": false
+    },
+    "emails": {
+      "en": {
+        "subject": "Application - Backend Internship",
+        "body": "Hello Example Company hiring team,\n\nI am applying for the Backend Internship position at Example Company.\n\nThe skills I bring to this role include Python, SQL.\n\nThank you for considering my application.\n\nBest regards,\nExample Candidate"
+      },
+      "fr": {
+        "subject": "Candidature - Backend Internship",
+        "body": "Bonjour à l’équipe de recrutement de Example Company,\n\nJe vous adresse ma candidature au poste « Backend Internship » chez Example Company.\n\nParmi mes compétences pertinentes pour ce poste figurent Python, SQL.\n\nJe vous remercie de l’attention portée à ma candidature.\n\nCordialement,\nExample Candidate"
+      }
+    }
+  },
+  "discovery_providers": [
+    {
+      "kind": "greenhouse",
+      "website_or_input": "boards-api.greenhouse.io",
+      "method": "GET /v1/boards/{key}/jobs?content=true",
+      "configuration": "Board key and company",
+      "auth": "Public",
+      "queries_or_coverage": "Whole named employer board",
+      "pagination": "Single response",
+      "frequency_and_limits": "Scheduled 30m default or owner scan; board cooldown 30m",
+      "failure_behavior": "Failure preserves previous snapshot until successful scan",
+      "verification": "Mock this audit; public read recorded previously",
+      "source": "backend/app/discovery/ats.py:29"
+    },
+    {
+      "kind": "lever, lever_eu",
+      "website_or_input": "api.lever.co or api.eu.lever.co",
+      "method": "GET /v0/postings/{key}",
+      "configuration": "Board key, API region and company",
+      "auth": "Public",
+      "queries_or_coverage": "Whole employer board; includes requirements text",
+      "pagination": "100 per page via skip, 20-page ceiling",
+      "frequency_and_limits": "Same board cooldown",
+      "failure_behavior": "Full last supported page rejects scan",
+      "verification": "Mock; previous public read recorded",
+      "source": "backend/app/discovery/ats.py:49"
+    },
+    {
+      "kind": "smartrecruiters, smartrecruiters_ma",
+      "website_or_input": "api.smartrecruiters.com",
+      "method": "GET company postings and per-job detail",
+      "configuration": "Company key plus country variant",
+      "auth": "Public",
+      "queries_or_coverage": "stage, intern, internship; en,fr; PUBLIC; optional country=ma",
+      "pagination": "limit 100, offsets 0–1900; dedup search results",
+      "frequency_and_limits": "Board cooldown; 0.2s detail pacing, maximum 150 summaries",
+      "failure_behavior": "Over cap or malformed details reject scan",
+      "verification": "Mock; previous public read recorded",
+      "source": "backend/app/discovery/ats.py:91"
+    },
+    {
+      "kind": "ashby",
+      "website_or_input": "api.ashbyhq.com",
+      "method": "GET /posting-api/job-board/{key}",
+      "configuration": "Board key and company",
+      "auth": "Public",
+      "queries_or_coverage": "Listed jobs across board",
+      "pagination": "Single response",
+      "frequency_and_limits": "Same board cooldown",
+      "failure_behavior": "Malformed response rejects scan",
+      "verification": "31 normalized on one public board read in audit",
+      "source": "backend/app/discovery/ats.py:162"
+    },
+    {
+      "kind": "recruitment-import",
+      "website_or_input": "Owner-provided EML text",
+      "method": "Parse MIME and upsert with supplied job URL",
+      "configuration": "Company and HTTPS URL",
+      "auth": "Owner session",
+      "queries_or_coverage": "Individual announcement; does not find addresses for sending",
+      "pagination": "One message per operation",
+      "frequency_and_limits": "Manual",
+      "failure_behavior": "422 on invalid input",
+      "verification": "Chromium workflow",
+      "source": "backend/app/discovery/email_import.py:19"
+    },
+    {
+      "kind": "gmail alerts",
+      "website_or_input": "gmail.googleapis.com",
+      "method": "Read labeled messages, parse MIME, recognize supported direct ATS URLs",
+      "configuration": "Consented mailbox and alert label ID",
+      "auth": "Google OAuth",
+      "queries_or_coverage": "Last 14 days, selected label; direct Greenhouse/Lever links only",
+      "pagination": "3 pages of 25 messages, bounded links per message",
+      "frequency_and_limits": "15m default or manual",
+      "failure_behavior": "Some unsupported links are marked processed with zero yield; upstream failures may partially commit",
+      "verification": "Parser fixture; no owner mailbox read",
+      "source": "backend/app/inbox.py:193"
+    }
+  ],
+  "ai_providers": [
+    {
+      "order": "1",
+      "provider": "OpenRouter",
+      "model": "openrouter/free",
+      "credentials_or_gate": "API key",
+      "cost_control": "Free router and max_price prompt/completion/request=0",
+      "result_or_failure": "Strict schema; cooldown/fallback on handled errors",
+      "verification": "Mock free-price request",
+      "source": "backend/app/ai/providers.py:25"
+    },
+    {
+      "order": "2",
+      "provider": "Gemini",
+      "model": "gemini-3.1-flash-lite",
+      "credentials_or_gate": "API key and temporary Google token for billing lookup",
+      "cost_control": "Requires billing disabled on key project before generation",
+      "result_or_failure": "Requires completed STOP result then validates schema",
+      "verification": "Mock billing gate, no live quota or billing proof",
+      "source": "backend/app/ai/providers.py:65"
+    },
+    {
+      "order": "3",
+      "provider": "Local inference",
+      "model": "LOCAL_INFERENCE_MODEL, default local",
+      "credentials_or_gate": "Allowlisted service origin, configured manually",
+      "cost_control": "No commercial provider added; operator controls service",
+      "result_or_failure": "OpenAI-compatible JSON schema; next fallback deterministic",
+      "verification": "Historical local call, no model execution this audit",
+      "source": "backend/app/ai/providers.py:116"
+    },
+    {
+      "order": "fallback",
+      "provider": "Deterministic Python",
+      "model": "Skill-label overlap",
+      "credentials_or_gate": "Always available without external service",
+      "cost_control": "No inference request",
+      "result_or_failure": "Eligible/review/excluded, score and evidence",
+      "verification": "Current probes and tests",
+      "source": "backend/app/discovery/matching.py:83"
+    },
+    {
+      "order": "absent",
+      "provider": "ChatGPT subscription",
+      "model": "None registered",
+      "credentials_or_gate": "Private VM enrollment and consent unverified",
+      "cost_control": "Disabled",
+      "result_or_failure": "No subscription inference path",
+      "verification": "Provider registry and prior T00 findings",
+      "source": "PROGRESS.md:59"
+    }
+  ],
+  "scheduled_tasks": [
+    {
+      "id": "discovery",
+      "default_schedule": "Every 30 minutes, initially immediate",
+      "config_var": "DISCOVERY_INTERVAL_MINUTES",
+      "callable": "app.worker:discover",
+      "guard_or_effect": "Enabled boards only, per-board cooldown. Minimum interval 30m.",
+      "source": "backend/app/worker.py:71"
+    },
+    {
+      "id": "applications",
+      "default_schedule": "Every 5 minutes",
+      "config_var": "APPLICATION_INTERVAL_MINUTES",
+      "callable": "app.applications.delivery:process_applications",
+      "guard_or_effect": "Reconcile stale sending then dispatch already-prepared rows under live gates.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "gmail",
+      "default_schedule": "Every 15 minutes",
+      "config_var": "GMAIL_SYNC_INTERVAL_MINUTES",
+      "callable": "app.inbox:scheduled_sync",
+      "guard_or_effect": "Connection required; tracked threads and optional alert label.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "telegram",
+      "default_schedule": "Every 5 minutes",
+      "config_var": "TELEGRAM_INTERVAL_MINUTES",
+      "callable": "app.notifications:deliver",
+      "guard_or_effect": "Configured private chat, bounded persisted outbox batch.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "followups",
+      "default_schedule": "Every 60 minutes",
+      "config_var": "FOLLOWUP_INTERVAL_MINUTES",
+      "callable": "app.followups:scheduled_followups",
+      "guard_or_effect": "Prepare due drafts without sending mail.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "analysis",
+      "default_schedule": "Every 30 minutes",
+      "config_var": "AI_ANALYSIS_INTERVAL_MINUTES",
+      "callable": "app.discovery.matching:analyze_recent",
+      "guard_or_effect": "Clear expired claims and optionally analyze up to 20 eligible items.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "backup",
+      "default_schedule": "03:15 local daily",
+      "config_var": "BACKUP_TIME",
+      "callable": "app.backup:scheduled_backup",
+      "guard_or_effect": "Encrypted snapshot only when recipient configured.",
+      "source": "backend/app/worker.py:76"
+    },
+    {
+      "id": "daily",
+      "default_schedule": "18:00 local daily",
+      "config_var": "DAILY_SUMMARY_TIME",
+      "callable": "app.followups:daily_summary",
+      "guard_or_effect": "Queue daily Telegram summary for configured owner.",
+      "source": "backend/app/worker.py:76"
+    }
+  ],
+  "security_findings": [
+    {
+      "severity": "High",
+      "finding": "Example credential hygiene",
+      "basis": "Tracked configuration contains credential-like nonempty defaults; active deployment reuse not inferred.",
+      "code_reference": ".env.example:1"
+    },
+    {
+      "severity": "High",
+      "finding": "Stale eligibility and recipient evidence",
+      "basis": "Attestation may outlive source changes; destination/source correspondence is owner-attested.",
+      "code_reference": "backend/app/discovery/matching.py:115, backend/app/applications/submission.py:87"
+    },
+    {
+      "severity": "Medium",
+      "finding": "Shared login rate bucket",
+      "basis": "Any attempts in same time window can exhaust owner login capacity.",
+      "code_reference": "backend/app/auth.py:132"
+    },
+    {
+      "severity": "Medium",
+      "finding": "Database/host trust boundary",
+      "basis": "Personal documents and snippets stored in DB; scheduler trusts persisted job state; grant protected with process-level Fernet key.",
+      "code_reference": "backend/app/documents.py:31, backend/app/gmail.py:147, backend/app/db.py:14"
+    },
+    {
+      "severity": "Medium",
+      "finding": "Backup and retention failure domain",
+      "basis": "Snapshots on local volume, no off-site transfer in stack or general private-data retention policy.",
+      "code_reference": "backend/app/backup.py:61, compose.yaml:1"
+    },
+    {
+      "severity": "Medium",
+      "finding": "Form receipt validation",
+      "basis": "Receipt shape accepted without secondary evidence from employer; live contract unverified.",
+      "code_reference": "backend/app/applications/forms.py:249"
+    },
+    {
+      "severity": "Low",
+      "finding": "Coarse diagnostics",
+      "basis": "Readiness indicates DB availability; no dedicated error-redaction coverage or dependency CI found.",
+      "code_reference": "backend/app/main.py:34, frontend/src/api.ts:17"
+    }
+  ],
+  "test_results": [
+    {
+      "command": "cd backend && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider",
+      "exit_code": 143,
+      "result": "First restricted run stalled and was terminated",
+      "scope": "Superseded by isolated rerun"
+    },
+    {
+      "command": "timeout 75 env PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider",
+      "exit_code": 0,
+      "result": "39 passed, one HarfBuzz warning",
+      "scope": "Temporary checkout, backend"
+    },
+    {
+      "command": ".venv/bin/ruff check --no-cache",
+      "exit_code": 0,
+      "result": "Passed",
+      "scope": "Backend configured lint rules"
+    },
+    {
+      "command": "python3 -m unittest -q (from experiments)",
+      "exit_code": 1,
+      "result": "Import failure",
+      "scope": "Wrong working directory"
+    },
+    {
+      "command": "python3 -m unittest -q experiments.test_t00_local_match",
+      "exit_code": 0,
+      "result": "5 passed",
+      "scope": "Parser/fixtures, no live model"
+    },
+    {
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "result": "Passed",
+      "scope": "Frontend TypeScript"
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "result": "Passed",
+      "scope": "Isolated Vite production build"
+    },
+    {
+      "command": "docker compose config --quiet",
+      "exit_code": 0,
+      "result": "Passed",
+      "scope": "Compose syntax"
+    },
+    {
+      "command": "APP_DOMAIN=audit.example.invalid ./scripts/deploy-oci.sh --check",
+      "exit_code": 0,
+      "result": "Passed",
+      "scope": "OCI configuration only"
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://localhost/synthetic .venv/bin/alembic upgrade head --sql",
+      "exit_code": 0,
+      "result": "DDL generated",
+      "scope": "Offline, no production connection"
+    },
+    {
+      "command": "E2E_PORT=18098 UV_NO_SYNC=1 ./scripts/check-e2e.sh",
+      "exit_code": 0,
+      "result": "4 Chromium tests passed, images built, fresh migrations/no schema diff, fixture DB/worker restart verified",
+      "scope": "Isolated Compose project and disposable data, no external send"
+    },
+    {
+      "command": "docker compose ls -q",
+      "exit_code": 1,
+      "result": "Restricted socket permission initially denied",
+      "scope": "Replaced with scoped read-only query"
+    },
+    {
+      "command": "docker compose exec -T db psql (read-only transaction)",
+      "exit_code": 0,
+      "result": "0 configured sources; migration head 0019_ai_claims",
+      "scope": "No private records sampled"
+    },
+    {
+      "command": "Synthetic deterministic matching and material generation probe",
+      "exit_code": 0,
+      "result": "Range misparse, stale overlay, qualification false positives and missing email reproduced",
+      "scope": "In-memory objects and synthetic PDF text extraction"
+    },
+    {
+      "command": "AshbyAdapter.discover on public board linear",
+      "exit_code": 0,
+      "result": "31 normalized jobs",
+      "scope": "One anonymous external GET, no persistence"
+    }
+  ],
+  "verification_gaps": [
+    "Unattended enrollment and effective source yield",
+    "Live Gmail grant, refresh, send, bounce/receipt and reply",
+    "Live Telegram receipt",
+    "Authorized employer form submission and receipt",
+    "Cloud inference quota/billing or subscription entitlement",
+    "OCI, ARM64, off-host restores and sustained runtime",
+    "Long-volume load, real in-flight crash and broader accessibility/browser coverage",
+    "No standalone frontend lint or Python static type check configured"
+  ],
+  "code_references": [
+    ".env.example:1",
+    "PROGRESS.md:59",
+    "backend/app/ai/models.py:17 AICache",
+    "backend/app/ai/models.py:24 AIHealth",
+    "backend/app/ai/models.py:33 AIClaim",
+    "backend/app/ai/models.py:9 AIUsage",
+    "backend/app/ai/providers.py:116",
+    "backend/app/ai/providers.py:25",
+    "backend/app/ai/providers.py:65",
+    "backend/app/ai/service.py:85",
+    "backend/app/applications/delivery.py:146",
+    "backend/app/applications/delivery.py:197",
+    "backend/app/applications/delivery.py:266",
+    "backend/app/applications/delivery.py:271",
+    "backend/app/applications/delivery.py:324",
+    "backend/app/applications/delivery.py:87",
+    "backend/app/applications/delivery.py:97",
+    "backend/app/applications/forms.py:183",
+    "backend/app/applications/forms.py:192",
+    "backend/app/applications/forms.py:88",
+    "backend/app/applications/models.py:25 Application",
+    "backend/app/applications/models.py:36",
+    "backend/app/applications/models.py:56 ApplicationEvent",
+    "backend/app/applications/models.py:69 ApplicationControl",
+    "backend/app/applications/models.py:77 DispatchUsage",
+    "backend/app/applications/submission.py:118",
+    "backend/app/applications/submission.py:133",
+    "backend/app/applications/submission.py:87",
+    "backend/app/applications/tracking.py:109",
+    "backend/app/applications/tracking.py:121",
+    "backend/app/applications/tracking.py:144",
+    "backend/app/applications/tracking.py:174",
+    "backend/app/applications/tracking.py:185",
+    "backend/app/auth.py:132",
+    "backend/app/auth.py:173",
+    "backend/app/auth.py:178",
+    "backend/app/auth.py:29 OwnerSession",
+    "backend/app/auth.py:37 LoginWindow",
+    "backend/app/auth.py:66",
+    "backend/app/backup.py:61",
+    "backend/app/db.py:14 job_table",
+    "backend/app/discovery/ats.py:162",
+    "backend/app/discovery/ats.py:190",
+    "backend/app/discovery/ats.py:29",
+    "backend/app/discovery/ats.py:49",
+    "backend/app/discovery/ats.py:91",
+    "backend/app/discovery/eligibility.py:82",
+    "backend/app/discovery/email_import.py:19",
+    "backend/app/discovery/evidence.py:19",
+    "backend/app/discovery/matching.py:115",
+    "backend/app/discovery/matching.py:158",
+    "backend/app/discovery/matching.py:160",
+    "backend/app/discovery/matching.py:200",
+    "backend/app/discovery/matching.py:206",
+    "backend/app/discovery/matching.py:226",
+    "backend/app/discovery/matching.py:227",
+    "backend/app/discovery/matching.py:83",
+    "backend/app/discovery/models.py:10 Posting",
+    "backend/app/discovery/models.py:39 CompanySource",
+    "backend/app/discovery/models.py:49 PostingReview",
+    "backend/app/discovery/router.py:21",
+    "backend/app/discovery/router.py:29",
+    "backend/app/discovery/router.py:43",
+    "backend/app/discovery/router.py:56",
+    "backend/app/discovery/service.py:90",
+    "backend/app/discovery/service.py:99",
+    "backend/app/documents.py:142",
+    "backend/app/documents.py:163",
+    "backend/app/documents.py:187",
+    "backend/app/documents.py:249",
+    "backend/app/documents.py:31 Document",
+    "backend/app/documents.py:66",
+    "backend/app/followups.py:161",
+    "backend/app/followups.py:176",
+    "backend/app/followups.py:24 FollowUp",
+    "backend/app/gmail.py:151",
+    "backend/app/gmail.py:178",
+    "backend/app/gmail.py:187",
+    "backend/app/gmail.py:207",
+    "backend/app/gmail.py:256",
+    "backend/app/gmail.py:34 GmailConnection",
+    "backend/app/gmail.py:42 OAuthState",
+    "backend/app/inbox.py:193",
+    "backend/app/inbox.py:238",
+    "backend/app/inbox.py:246",
+    "backend/app/inbox.py:34 InboxMessage",
+    "backend/app/inbox.py:48 AlertImport",
+    "backend/app/inbox.py:84",
+    "backend/app/main.py:35",
+    "backend/app/main.py:40",
+    "backend/app/notifications.py:107",
+    "backend/app/notifications.py:153",
+    "backend/app/notifications.py:19 TelegramDelivery",
+    "backend/app/operations.py:15 SystemEvent",
+    "backend/app/operations.py:41",
+    "backend/app/operations.py:46 WorkerHeartbeat",
+    "backend/app/operations.py:53",
+    "backend/app/operations.py:59",
+    "backend/app/operations.py:76",
+    "backend/app/overview.py:18",
+    "backend/app/profile.py:103",
+    "backend/app/profile.py:16",
+    "backend/app/profile.py:16 CandidateRecord",
+    "backend/app/profile.py:98",
+    "backend/app/templates/cv.html:1",
+    "backend/app/worker.py:110",
+    "backend/app/worker.py:26",
+    "backend/app/worker.py:71",
+    "backend/app/worker.py:76",
+    "backend/migrations/env.py:40",
+    "compose.yaml:7",
+    "frontend/src/applications.tsx:30",
+    "frontend/src/main.tsx:31",
+    "frontend/src/settings.tsx:32",
+    "scripts/deploy-oci.sh:14"
+  ],
+  "source_of_truth": [
+    "AGENTS.md",
+    "PROJECT_SPEC.md",
+    "TASKS.md",
+    "PROGRESS.md"
+  ],
+  "probe_results_legend": "Matching arrays contain [eligibility, score, duration_months, reasons]. The stale-review boolean is the merged paid field. Document/email probes use synthetic candidate data.",
+  "configuration_requirements": {
+    "owner": [
+      "POSTGRES_PASSWORD",
+      "OWNER_PASSWORD_HASH",
+      "APP_ORIGIN or OCI APP_DOMAIN"
+    ],
+    "gmail": [
+      "GMAIL_CLIENT_ID",
+      "GMAIL_CLIENT_SECRET",
+      "GMAIL_REDIRECT_URI",
+      "GMAIL_OWNER_EMAIL",
+      "CREDENTIAL_ENCRYPTION_KEY",
+      "optional GMAIL_ALERT_LABEL_ID"
+    ],
+    "telegram": [
+      "TELEGRAM_BOT_TOKEN",
+      "TELEGRAM_CHAT_ID"
+    ],
+    "greenhouse_submission": [
+      "GREENHOUSE_AUTHORIZED_BOARD",
+      "GREENHOUSE_BOARD_API_KEY and employer authorization"
+    ],
+    "data_protection": [
+      "BACKUP_AGE_RECIPIENT",
+      "separately held age identity and Fernet key",
+      "off-host archive copy"
+    ],
+    "autonomous_email": [
+      "live environment policy",
+      "database authorization and unpaused state",
+      "current prepared documents and verified recipient",
+      "verified eligible listing and score above or equal to threshold",
+      "authorized Gmail and daily capacity"
+    ]
+  },
+  "external_connections_tested": {
+    "current_anonymous_read": "Ashby board, 31 normalized postings",
+    "live_owner_mailbox": "not attempted",
+    "employer_form_write": "not attempted",
+    "live_paid_or_cloud_inference": "not attempted",
+    "deployment_to_oci": "not attempted"
+  },
+  "api_inventory_counts": {
+    "registered_method_path_pairs": 46,
+    "distinct_paths": 42,
+    "includes_hidden_gmail_callback": true
+  }
+}

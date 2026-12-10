@@ -78,6 +78,8 @@ Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base ima
 
 ## Test results
 
+- [Moroccan Darija owner guide](docs/internship-hunter-guide-darija.pdf) covers the dashboard, account setup, delivery controls and current ChatGPT integration limits. Verified 12 rendered pages, embedded fonts, internal and external link annotations, Arabic phrase search and left-to-right command extraction.
+
 - Navigation follow-up. Ordinary internal links reloaded the document, rechecked the session and reapplied the theme. React Router now keeps the shell mounted, the theme loads before React, and owner-scoped queries reuse recent results. Four Chromium tests passed against the production Compose build, covering all eleven pages, document and session request counts, history, direct URLs, refresh, theme colors, filters, canceled reads, expired sessions and the existing dry-run workflow.
 
 - Local owner login accepts both loopback addresses on the configured HTTP port. The regression test verifies that requests from a different port or an Origin that differs from the request host are rejected.
