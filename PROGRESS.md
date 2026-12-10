@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T28
+Current task: T29
 
-Next task: T29
+Next task: T30
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -35,6 +35,7 @@ Next task: T29
 - T25 Build application Kanban, recruitment inbox and CV Studio
 - T26 Add source management, automation controls and integration diagnostics
 - T27 Expand authorized Moroccan and international discovery sources
+- T28 Inspect and prepare employer-authorized Greenhouse forms
 
 ## Architecture decisions
 
@@ -53,6 +54,9 @@ Next task: T29
 - **Hosted free tiers remain unverified.** No Gemini or OpenRouter API key was available. The proof of concept uses the Apache-2.0 Qwen2.5 0.5B Instruct Q4_K_M model with llama.cpp on the local CPU. It uses synthetic data, needs no credentials and incurs no inference API fee. [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
 ## Required credentials
+
+Greenhouse form submission needs a Job Board API key issued or explicitly authorized by the employer for the configured board. Public form inspection is live-tested. Live form submission remains unverified.
+
 
 Telegram delivery requires a bot token and the owner’s private chat ID. Emergency pause and audit storage passed locally. Telegram API behavior was tested with simulated responses.
 
@@ -77,6 +81,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T28 Thirty-six backend tests and Vite build passed. Live Greenhouse GET exposed required questions and blocked unsupported fields. No form was submitted without an authorized employer key.
 
 - T27 Thirty-four backend tests and Vite build passed. Live Ashby and SmartRecruiters returned 31 international Ashby, 18 international SmartRecruiters and 3 Morocco-filtered postings.
 

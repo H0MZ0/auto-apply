@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.applications.delivery import router as delivery_router
+from app.applications.forms import router as forms_router
 from app.auth import owner_middleware
 from app.auth import router as auth_router
 from app.db import get_engine
@@ -22,7 +22,7 @@ app.include_router(profile_router)
 app.include_router(discovery_router)
 app.include_router(matching_router)
 app.include_router(documents_router)
-app.include_router(delivery_router)
+app.include_router(forms_router)
 app.include_router(gmail_router)
 app.include_router(inbox_router)
 app.include_router(operations_router)

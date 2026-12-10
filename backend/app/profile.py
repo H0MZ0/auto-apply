@@ -30,7 +30,18 @@ class ProfileModel(BaseModel):
 
 
 class Fact(ProfileModel):
-    kind: Literal["name", "location", "education", "availability", "skill", "project", "experience"]
+    kind: Literal[
+        "name",
+        "given_name",
+        "family_name",
+        "email",
+        "location",
+        "education",
+        "availability",
+        "skill",
+        "project",
+        "experience",
+    ]
     value: ShortText
     details: str = Field(default="", max_length=1200)
     verified: bool = False
@@ -64,7 +75,10 @@ class Profile(ProfileModel):
         keys = [
             (
                 fact.kind,
-                "" if fact.kind in {"name", "location", "availability"} else fact.value.casefold(),
+                ""
+                if fact.kind
+                in {"name", "given_name", "family_name", "email", "location", "availability"}
+                else fact.value.casefold(),
             )
             for fact in self.facts
         ]

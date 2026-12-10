@@ -5,7 +5,7 @@ import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
 
 type Fact = {
-  kind: 'name' | 'location' | 'education' | 'availability' | 'skill' | 'project' | 'experience'
+  kind: 'name' | 'given_name' | 'family_name' | 'email' | 'location' | 'education' | 'availability' | 'skill' | 'project' | 'experience'
   value: string
   details: string
   verified: boolean
@@ -23,7 +23,7 @@ type Profile = {
     languages: Array<'en' | 'fr'>
   }
 }
-const kinds: Fact['kind'][] = ['name', 'location', 'education', 'availability', 'skill', 'project', 'experience']
+const kinds: Fact['kind'][] = ['name', 'given_name', 'family_name', 'email', 'location', 'education', 'availability', 'skill', 'project', 'experience']
 
 function ProfileForm({ initial }: { initial: Profile }) {
   const [profile, setProfile] = useState(initial)
@@ -58,7 +58,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
         <legend className="sr-only">Fact {index + 1}</legend>
         <label className="field-label">Type<select className="field" value={fact.kind} onChange={(event) =>
           updateFact(index, { kind: event.target.value as Fact['kind'], verified: false })}>
-          {kinds.map((kind) => <option className="capitalize" key={kind} value={kind}>{kind}</option>)}
+          {kinds.map((kind) => <option className="capitalize" key={kind} value={kind}>{kind.replaceAll('_', ' ')}</option>)}
         </select></label>
         <label className="field-label">Value<input className="field" required maxLength={160} value={fact.value}
           onChange={(event) => updateFact(index, { value: event.target.value, verified: false })} /></label>

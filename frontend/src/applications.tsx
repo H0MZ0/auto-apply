@@ -2,6 +2,7 @@ import { ArrowUpRight, ClipboardCheck, Mail, PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { api } from './api'
 import { Button } from './components/ui/button'
+import { EmployerForm } from './employer-form'
 import { useMutation, useResource } from './resources'
 import { localDate, statusName, type Application, type DocumentVersion } from './types'
 
@@ -94,6 +95,7 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
       <label className="field-label flex-1">Evidence or note<input className="field" name="evidence" minLength={5} required /></label>
       <Button variant="outline" disabled={action.busy}>Update</Button>
     </form>}
+    <EmployerForm item={item} versions={versions ?? []} changed={() => { events.reload(); onChange() }} />
     {action.error && <p className="notice-error" role="alert">{action.error}</p>}
     {action.notice && <p className="text-sm text-muted-ink" role="status">{action.notice}</p>}
     <div><h3 className="section-title">Application history</h3>

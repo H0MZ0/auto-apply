@@ -53,7 +53,7 @@ Complete tasks in order. Do not begin another task without instruction.
 ## Phase 7 — Improvements
 
 - [x] T27: Expand authorized Moroccan and international discovery sources.
-- [ ] T28: Implement permitted online form automation.
+- [ ] T28 (live employer-authorized submission pending): Implement permitted online form automation.
 - [ ] T29: Implement follow-up automation.
 - [ ] T30: Optimize performance, coverage, security and AI usage.
 
