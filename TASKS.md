@@ -33,7 +33,7 @@ Complete tasks in order. Do not begin another task without instruction.
 - [ ] T14 (live OAuth validation pending): Implement secure Gmail OAuth integration.
 - [x] T15: Implement dry-run email submission and manual approval workflow.
 - [ ] T16 (live Gmail send validation pending): Implement autonomous application policy, daily limits and idempotency.
-- [ ] T17: Implement reply and interview detection.
+- [ ] T17 (live mailbox validation pending): Implement reply and interview detection.
 
 ## Phase 5 — Usable MVP
 

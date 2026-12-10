@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T17
+Current task: T18
 
-Next task: T18
+Next task: T19
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -24,6 +24,7 @@ Next task: T18
 - T14 Implement encrypted Gmail OAuth with live authorization pending
 - T15 Prepare, approve and preview real application email without sending
 - T16 Gate live application delivery and prevent retries after uncertainty
+- T17 Sync Gmail alerts and classify employer replies
 
 ## Architecture decisions
 
@@ -63,6 +64,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T17 Twenty-nine backend tests passed, including conservative bilingual reply classification and allowlisted email alert URLs. Live mailbox sync requires owner OAuth.
 
 - T16 Twenty-seven backend tests passed. Live PostgreSQL with a mocked Gmail timeout recorded one attempt and blocked a retry. No real Gmail submission was attempted.
 

@@ -6,10 +6,12 @@ from app.db import Base, get_engine, job_table
 from app.discovery.models import CompanySource, Posting, PostingReview
 from app.documents import Document
 from app.gmail import GmailConnection, OAuthState
+from app.inbox import AlertImport, InboxMessage
 from app.profile import CandidateRecord
 
 assert CandidateRecord.metadata is Base.metadata
 assert Document.metadata is Base.metadata
+assert all(model.metadata is Base.metadata for model in (AlertImport, InboxMessage))
 assert all(model.metadata is Base.metadata for model in (GmailConnection, OAuthState))
 assert all(
     model.metadata is Base.metadata

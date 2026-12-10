@@ -79,6 +79,15 @@ def main() -> None:
                     coalesce=True,
                     max_instances=1,
                 )
+            if scheduler.get_job("gmail") is None:
+                scheduler.add_job(
+                    "app.inbox:scheduled_sync",
+                    "interval",
+                    minutes=15,
+                    id="gmail",
+                    coalesce=True,
+                    max_instances=1,
+                )
             scheduler.resume()
             while not stop.wait(30):
                 lease.execute(text("SELECT 1"))

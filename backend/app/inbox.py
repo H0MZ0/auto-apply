@@ -1,0 +1,271 @@
+import base64
+import logging
+import os
+import re
+from datetime import UTC, datetime
+from email import policy
+from email.parser import BytesParser
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+import httpx
+from bs4 import BeautifulSoup
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import DateTime, ForeignKey, String, Text, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Mapped, Session, mapped_column
+
+from app import gmail
+from app.applications.delivery import GMAIL_ID
+from app.applications.models import Application
+from app.applications.tracking import append_event, move
+from app.db import Base, get_engine
+from app.discovery.eligibility import fold
+from app.discovery.email_import import EmailImport, parse_recruitment_email
+from app.discovery.service import save_postings
+from app.profile import Database
+
+router = APIRouter(prefix="/api/inbox", tags=["inbox"])
+logger = logging.getLogger(__name__)
+ReplyKind = Literal["reply", "interview", "rejection"]
+
+
+class InboxMessage(Base):
+    __tablename__ = "inbox_messages"
+
+    gmail_id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    application_id: Mapped[int] = mapped_column(
+        ForeignKey("applications.id", ondelete="RESTRICT"), index=True
+    )
+    sender: Mapped[str] = mapped_column(String(500))
+    subject: Mapped[str] = mapped_column(String(500))
+    snippet: Mapped[str] = mapped_column(Text)
+    kind: Mapped[ReplyKind] = mapped_column(String(24))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AlertImport(Base):
+    __tablename__ = "gmail_alert_imports"
+
+    gmail_id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class MessageView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    gmail_id: str
+    application_id: int
+    sender: str
+    subject: str
+    snippet: str
+    kind: ReplyKind
+    received_at: datetime
+
+
+def classify(subject: str, snippet: str) -> ReplyKind:
+    text = fold(f"{subject} {snippet}")
+    if re.search(
+        r"\b(?:not selected|not move forward|regret to inform|candidature non retenue|"
+        r"ne pouvons pas donner suite|unable to offer (?:you )?an interview)\b",
+        text,
+    ):
+        return "rejection"
+    if re.search(
+        r"\b(?:interview invitation|schedule (?:an|your) interview|invite you (?:to|for) (?:an )?interview|"
+        r"invitation a un entretien|convocation a un entretien|planifier un entretien)\b",
+        text,
+    ):
+        return "interview"
+    return "reply"
+
+
+def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
+    applications = session.execute(
+        select(Application.id, Application.gmail_thread_id)
+        .where(Application.gmail_thread_id.is_not(None))
+        .order_by(Application.last_inbox_sync_at.asc().nullsfirst(), Application.id)
+        .limit(25)
+    ).all()
+    session.rollback()
+    count = 0
+    for app_id, thread_id in applications:
+        if not GMAIL_ID.fullmatch(thread_id):
+            continue
+        thread = gmail.api_get(
+            http,
+            token,
+            f"threads/{thread_id}",
+            format="metadata",
+            metadataHeaders=["Subject", "From"],
+        )
+        if thread.get("id") != thread_id:
+            continue
+        item = session.get(Application, app_id, with_for_update=True)
+        for message in thread.get("messages", []):
+            labels = message.get("labelIds", [])
+            if any(label in labels for label in ("SENT", "DRAFT", "SPAM", "TRASH")):
+                continue
+            identifier = message.get("id", "")
+            if not GMAIL_ID.fullmatch(identifier):
+                continue
+            headers = {
+                entry["name"].casefold(): entry["value"]
+                for entry in message.get("payload", {}).get("headers", [])
+            }
+            subject = headers.get("subject", "")[:500]
+            snippet = message.get("snippet", "")[:2000]
+            kind = classify(subject, snippet)
+            inserted = session.scalar(
+                insert(InboxMessage)
+                .values(
+                    gmail_id=identifier,
+                    application_id=app_id,
+                    sender=headers.get("from", "")[:500],
+                    subject=subject,
+                    snippet=snippet,
+                    kind=kind,
+                    received_at=datetime.fromtimestamp(int(message["internalDate"]) / 1000, UTC),
+                )
+                .on_conflict_do_nothing()
+                .returning(InboxMessage.gmail_id)
+            )
+            if inserted is None:
+                continue
+            count += 1
+            detail = f"Gmail reply {identifier}. Suggested classification: {kind}."
+            if item.status == "submitted":
+                move(session, item, "replied", "gmail", detail)
+            else:
+                append_event(session, item, "gmail", detail)
+        item.last_inbox_sync_at = datetime.now(UTC)
+        session.commit()
+    return count
+
+
+def alert_listings(raw: bytes) -> list[EmailImport]:
+    if len(raw) > 400_000:
+        return []
+    message = BytesParser(policy=policy.default).parsebytes(raw)
+    body = message.get_body(preferencelist=("html", "plain"))
+    if body is None:
+        return []
+    content = body.get_content()
+    if body.get_content_subtype() == "html":
+        anchors = BeautifulSoup(content, "html.parser").find_all("a", href=True)
+        links = [(anchor["href"], anchor.get_text(" ", strip=True)) for anchor in anchors]
+    else:
+        links = [(url.rstrip(".,)>"), "") for url in re.findall(r'https://[^\s<>"\']+', content)]
+    output = {}
+    original_subject = str(message.get("Subject", ""))
+    for url, label in links[:100]:
+        parts = urlsplit(url)
+        path = parts.path.strip("/").split("/")
+        if parts.scheme != "https" or parts.username or parts.password:
+            continue
+        greenhouse = (
+            parts.hostname
+            in {"boards.greenhouse.io", "job-boards.greenhouse.io", "job-boards.eu.greenhouse.io"}
+            and len(path) == 3
+            and path[1] == "jobs"
+            and path[2].isdigit()
+        )
+        lever = parts.hostname in {"jobs.lever.co", "jobs.eu.lever.co"} and len(path) == 2
+        if not (greenhouse or lever) or not re.fullmatch(r"[\w.-]{1,100}", path[0]):
+            continue
+        subject = (
+            label
+            if label and len(label) < 300 and "\n" not in label and "\r" not in label
+            else original_subject
+        )
+        if "Subject" in message:
+            message.replace_header("Subject", subject)
+        else:
+            message["Subject"] = subject
+        output[url] = EmailImport(
+            original=message.as_string(),
+            url=url,
+            company=path[0].replace("-", " "),
+        )
+    return list(output.values())
+
+
+def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
+    label = os.getenv("GMAIL_ALERT_LABEL_ID", "")
+    if not re.fullmatch(r"Label_[0-9]+", label):
+        return 0
+    count = 0
+    page = None
+    for _ in range(3):
+        params = {"labelIds": label, "maxResults": 25, "q": "newer_than:14d"}
+        if page:
+            params["pageToken"] = page
+        batch = gmail.api_get(http, token, "messages", **params)
+        for entry in batch.get("messages", []):
+            identifier = entry.get("id", "")
+            if not GMAIL_ID.fullmatch(identifier) or session.get(AlertImport, identifier):
+                continue
+            mail = gmail.api_get(http, token, f"messages/{identifier}", format="raw")
+            encoded = mail.get("raw", "")
+            listings = (
+                alert_listings(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+                if len(encoded) <= 560_000
+                else []
+            )
+            for listing in listings:
+                try:
+                    job = parse_recruitment_email(listing)
+                except (ValueError, LookupError):
+                    continue
+                save_postings(session, [job])
+                count += 1
+            session.execute(
+                insert(AlertImport)
+                .values(
+                    gmail_id=identifier,
+                    observed_at=datetime.now(UTC),
+                )
+                .on_conflict_do_nothing()
+            )
+            session.commit()
+        page = batch.get("nextPageToken")
+        if not page:
+            break
+    return count
+
+
+@router.get("")
+def inbox(session: Database, limit: Annotated[int, Query(ge=1, le=100)] = 40) -> list[MessageView]:
+    rows = session.scalars(
+        select(InboxMessage).order_by(InboxMessage.received_at.desc()).limit(limit)
+    )
+    return [MessageView.model_validate(row) for row in rows]
+
+
+@router.post("/sync")
+def sync(session: Database) -> dict[str, int]:
+    try:
+        token = gmail.access_token(session)
+        with gmail.client() as http:
+            return {
+                "replies": collect_replies(session, http, token),
+                "alerts": collect_alerts(session, http, token),
+            }
+    except (gmail.GmailUnavailable, httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(
+            503, "Gmail sync could not complete. Check the Gmail connection."
+        ) from exc
+
+
+def scheduled_sync() -> None:
+    with Session(get_engine()) as session:
+        if session.get(gmail.GmailConnection, "gmail") is None:
+            return
+        try:
+            result = sync(session)
+        except HTTPException:
+            logger.warning("Gmail sync unavailable")
+        else:
+            logger.info(
+                "Gmail sync recorded %d replies and %d alerts", result["replies"], result["alerts"]
+            )
