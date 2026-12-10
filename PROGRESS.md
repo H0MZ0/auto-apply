@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T09
+Current task: T10
 
-Next task: T10
+Next task: T11
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -16,6 +16,7 @@ Next task: T10
 - T06 Store configurable ATS boards and import recruitment alerts
 - T07 Filter eligibility and deduplicate listings by canonical URL
 - T08 Run discovery in a persistent scheduler worker
+- T09 Enforce free inference routing, budgets, caching and provider health
 
 ## Architecture decisions
 
@@ -35,6 +36,9 @@ Next task: T10
 
 ## Required credentials
 
+Optional hosted AI requires an OpenRouter key or a Gemini key plus a Google OAuth token permitted to look up that key and read its project billing status. Gemini checks that billing is disabled before inference. Hosted routes remain unverified against owner credentials.
+
+
 Gmail automatic alert sync requires owner OAuth authorization when T14 is integrated. T06 accepts owner-imported RFC822 messages and has verified live ATS scanning.
 
 
@@ -49,6 +53,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T09 Seventeen backend tests passed. Live local llama.cpp and PostgreSQL concurrent budget and caching checks passed. Gemini and OpenRouter are awaiting credentials for live testing.
 
 - T08 Fifteen backend tests passed. Local Compose migrated the job store and preserved the discovery next-run time across a worker restart.
 

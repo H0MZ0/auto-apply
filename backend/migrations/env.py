@@ -1,5 +1,6 @@
 from alembic import context
 
+from app.ai.models import AICache, AIHealth, AIUsage
 from app.db import Base, get_engine, job_table
 from app.discovery.models import CompanySource, Posting
 from app.profile import CandidateRecord
@@ -8,6 +9,7 @@ assert CandidateRecord.metadata is Base.metadata
 assert Posting.metadata is Base.metadata
 assert CompanySource.metadata is Base.metadata
 assert job_table.metadata is Base.metadata
+assert all(model.metadata is Base.metadata for model in (AICache, AIHealth, AIUsage))
 
 if context.is_offline_mode():
     context.configure(dialect_name="postgresql", target_metadata=Base.metadata)
