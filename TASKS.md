@@ -45,7 +45,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 ## Phase 6 — Professional frontend
 
-- [ ] T23: Build professional dashboard and analytics.
+- [x] T23: Build professional dashboard and analytics.
 - [ ] T24: Build discovery feed, internship detail pages and review queue.
 - [ ] T25: Build application Kanban, inbox and CV studio.
 - [ ] T26: Build settings, automation controls and source management.

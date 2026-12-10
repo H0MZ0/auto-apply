@@ -1,32 +1,79 @@
+import { Activity, LayoutDashboard, LogOut, Moon, Sun } from 'lucide-react'
 import { StrictMode, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, ApiError } from './api'
+import { Button } from './components/ui/button'
+import { OverviewPage } from './overview'
+import { errorText } from './resources'
 import './style.css'
 
-type Listing = { id: number; job: { title: string; source: { company: string } }; match: { score: number; status: string } }
-type Application = { id: number; title: string; company: string; status: string }
-type Dashboard = { jobs: Listing[]; applications: Application[] }
+function useTheme() {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem('internship-theme')
+    return saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  })
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem('internship-theme', dark ? 'dark' : 'light')
+  }, [dark])
+  return { dark, toggleTheme: () => setDark((current) => !current) }
+}
+
+function Brand() {
+  return <>
+    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white">
+      <Activity className="size-4" aria-hidden />
+    </span>
+    <span className="truncate text-sm font-semibold tracking-tight">Internship Hunter AI</span>
+  </>
+}
+
+const pages = [
+  { path: '/', label: 'Overview', icon: LayoutDashboard, render: () => <OverviewPage /> },
+]
+
+function PageShell({ children, title, dark, toggleTheme, signOut }: {
+  children: ReactNode; title: string; dark: boolean; toggleTheme: () => void; signOut: () => void
+}) {
+  const ThemeIcon = dark ? Sun : Moon
+  return <div className="min-h-screen lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+    <aside className="border-b border-edge bg-panel lg:min-h-screen lg:border-r lg:border-b-0">
+      <a href="/" className="flex items-center gap-2.5 px-5 py-4"><Brand /></a>
+      <nav aria-label="Workspace" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1">
+        {pages.map(({ path, label, icon: Icon }) => <a key={path} href={path}
+          aria-current={window.location.pathname === path ? 'page' : undefined}
+          className="nav-link"><Icon className="size-4 shrink-0" aria-hidden />{label}</a>)}
+      </nav>
+    </aside>
+    <div className="min-w-0">
+      <header className="flex min-h-16 items-center justify-between gap-4 border-b border-edge bg-panel px-5 lg:px-8">
+        <p className="truncate text-sm text-muted-ink">Workspace <span aria-hidden>/</span> <strong className="font-medium text-ink">{title}</strong></p>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="ghost" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}><ThemeIcon aria-hidden /></Button>
+          <Button variant="outline" onClick={signOut}><LogOut aria-hidden /> Sign out</Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-5 pt-7 pb-12 lg:px-8">
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+        {children}
+      </main>
+    </div>
+  </div>
+}
 
 function App() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null)
-  const [dashboard, setDashboard] = useState<Dashboard | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const theme = useTheme()
 
   useEffect(() => {
     api('/auth/session').then(() => setAuthenticated(true)).catch((err) => {
-      if (!(err instanceof ApiError && err.status === 401)) setError(err.message)
+      if (!(err instanceof ApiError && err.status === 401)) setError(errorText(err))
       setAuthenticated(false)
     })
   }, [])
-
-  useEffect(() => {
-    if (!authenticated) return
-    Promise.all([api<Listing[]>('/internships?limit=5'), api<Application[]>('/applications?limit=5')])
-      .then(([jobs, applications]) => setDashboard({ jobs, applications }))
-      .catch((err) => setError(err.message))
-  }, [authenticated])
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,67 +84,41 @@ function App() {
       await api('/auth/login', 'POST', { password })
       setAuthenticated(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed')
+      setError(errorText(err))
     } finally {
       setBusy(false)
     }
   }
 
   async function signOut() {
+    setError('')
     try {
       await api('/auth/logout', 'POST')
-      setDashboard(null)
       setAuthenticated(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-out failed')
+      setError(errorText(err))
     }
   }
 
-  return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Internship Hunter AI</h1>
-        {authenticated && <button className="button-secondary" onClick={signOut}>Sign out</button>}
-      </header>
-      {error && <p className="mt-4 text-red-700 dark:text-red-300" role="alert">{error}</p>}
-      {authenticated === null && <p className="mt-8" role="status">Checking session…</p>}
-      {authenticated === false && (
-        <form className="my-8 max-w-sm space-y-4" onSubmit={signIn}>
-          <label className="block">
-            <span className="text-sm font-medium">Owner password</span>
+  if (!authenticated) return <main className="grid min-h-screen place-items-center p-5">
+    <section className="panel w-full max-w-sm">
+      <h1 className="flex items-center gap-2.5"><Brand /></h1>
+      {error && <p className="notice-error mt-4" role="alert">{error}</p>}
+      {authenticated === null ? <p className="mt-6 text-sm text-muted-ink" role="status">Checking session…</p> :
+        <form className="mt-7 space-y-4" onSubmit={signIn}>
+          <label className="block text-sm font-medium">Owner password
             <input className="field" name="password" type="password" autoComplete="current-password" maxLength={256} required />
           </label>
-          <button className="button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        </form>
-      )}
-      {authenticated && (
-        <div className="mt-10 grid gap-6 sm:grid-cols-2">
-          <section className="panel">
-            <h2 className="font-semibold">Recent matches</h2>
-            {dashboard === null ? <p role="status">Loading internships…</p> :
-              dashboard.jobs.length === 0 ? <p>No internships discovered yet.</p> :
-              <ul className="divide-y divide-slate-200 dark:divide-slate-800">{dashboard.jobs.map((entry) => (
-                <li key={entry.id} className="py-3">
-                  <div className="font-medium">{entry.job.title}</div>
-                  <div className="text-sm text-slate-500">{entry.job.source.company} · {entry.match.score}/100</div>
-                </li>
-              ))}</ul>}
-          </section>
-          <section className="panel">
-            <h2 className="font-semibold">Recent applications</h2>
-            {dashboard === null ? <p role="status">Loading applications…</p> :
-              dashboard.applications.length === 0 ? <p>No applications yet.</p> :
-              <ul className="divide-y divide-slate-200 dark:divide-slate-800">{dashboard.applications.map((entry) => (
-                <li key={entry.id} className="py-3">
-                  <div className="font-medium">{entry.title}</div>
-                  <div className="text-sm text-slate-500">{entry.company} · {entry.status.replaceAll('_', ' ')}</div>
-                </li>
-              ))}</ul>}
-          </section>
-        </div>
-      )}
-    </main>
-  )
+          <Button className="w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+        </form>}
+    </section>
+  </main>
+
+  const active = pages.find((item) => item.path === window.location.pathname) ?? pages[0]
+  return <PageShell title={active.label} {...theme} signOut={signOut}>
+    {error && <p className="notice-error mb-4" role="alert">{error}</p>}
+    {active.render()}
+  </PageShell>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

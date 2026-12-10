@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T23
+Current task: T24
 
-Next task: T24
+Next task: T25
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -30,6 +30,7 @@ Next task: T24
 - T20 Verify the MVP with a clean Compose and Chromium dry-run workflow
 - T21 Prepare OCI Compose deployment with Caddy HTTPS
 - T22 Back up and restore encrypted PostgreSQL data and monitor worker health
+- T23 Build a responsive dashboard with live analytics and theme controls
 
 ## Architecture decisions
 
@@ -72,6 +73,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T23 Backend checks, production Vite build and Chromium passed, including responsive layout, theme switching and the real dry-run workflow.
 
 - T22 Compose created an age-encrypted backup and restored it to a separate database. Restored data persisted, owner sessions were cleared, and live delivery was paused. Backend tests and Alembic passed.
 

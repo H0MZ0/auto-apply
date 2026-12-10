@@ -1,15 +1,51 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-muted-ink: var(--muted-ink);
+  --color-edge: var(--edge);
+}
 
 @layer base {
-  body {
-    @apply bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50;
+  :root {
+    color-scheme: light;
+    --canvas: #f7f8fb;
+    --panel: #fff;
+    --muted: #f0f1f6;
+    --ink: #1d2033;
+    --muted-ink: #60657a;
+    --edge: #e3e6ee;
   }
+  :root.dark {
+    color-scheme: dark;
+    --canvas: #13151e;
+    --panel: #191c28;
+    --muted: #242737;
+    --ink: #edf0fb;
+    --muted-ink: #aab1c9;
+    --edge: #2b2f40;
+  }
+  body { @apply bg-canvas text-ink antialiased; }
+  a:focus-visible { @apply outline-2 outline-offset-2 outline-indigo-500; }
 }
 
 @layer components {
-  .panel { @apply rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900; }
-  .panel > p { @apply mt-3 text-sm text-slate-500 dark:text-slate-400; }
-  .field { @apply mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-sky-600 dark:border-slate-700 dark:bg-slate-900; }
-  .button-primary { @apply rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-55; }
-  .button-secondary { @apply rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 dark:border-slate-700 dark:hover:bg-slate-800; }
+  .panel { @apply rounded-xl border border-edge bg-panel p-5; }
+  .section-title { @apply text-base font-semibold tracking-tight; }
+  .empty { @apply py-7 text-sm text-muted-ink; }
+  .field { @apply mt-1 block min-h-10 w-full rounded-lg border border-edge bg-panel px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-indigo-500; }
+  .nav-link { @apply flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-muted-ink hover:bg-muted hover:text-ink; }
+  .nav-link[aria-current="page"] { @apply bg-indigo-50 font-medium text-indigo-800 dark:bg-indigo-950/65 dark:text-indigo-200; }
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium whitespace-nowrap; }
+  .pill-green { @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
+  .pill-amber { @apply bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200; }
+  .notice-error { @apply rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100; }
+  .progress-bar { @apply block h-1.5 w-full overflow-hidden rounded-full; }
+  .progress-bar::-webkit-progress-bar { background: var(--muted); }
+  .progress-bar::-webkit-progress-value { background: #6366f1; }
+  .progress-bar::-moz-progress-bar { background: #6366f1; }
 }
