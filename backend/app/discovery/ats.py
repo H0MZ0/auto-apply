@@ -1,7 +1,8 @@
 import json
 import re
+from contextvars import ContextVar
 from html import unescape
-from time import sleep
+from time import monotonic, sleep
 from typing import Any
 
 import httpx
@@ -10,12 +11,39 @@ from bs4 import BeautifulSoup
 from app.discovery.eligibility import INTERNSHIP, fold
 from app.discovery.schema import Internship, SourceAdapter, SourceSpec
 
+scan_deadline = ContextVar("scan_deadline", default=None)
+
 
 def fetch_json(client: httpx.Client, url: str, params: dict[str, str | int]) -> Any:
-    with client.stream("GET", url, params=params, follow_redirects=False) as response:
+    deadline = scan_deadline.get() or monotonic() + 60
+    for attempt in range(3):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise ValueError("Source scan exceeded its time budget")
+        try:
+            return _read_json(client, url, params, remaining, deadline)
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPStatusError) as exc:
+            delay = 2 ** attempt
+            if isinstance(exc, httpx.HTTPStatusError):
+                if exc.response.status_code not in {429, 502, 503, 504}:
+                    raise
+                header = exc.response.headers.get("Retry-After")
+                if header:
+                    if not header.isdecimal():
+                        raise
+                    delay = max(delay, int(header))
+            if attempt == 2 or delay > min(8, deadline - monotonic()):
+                raise
+            sleep(delay)
+
+
+def _read_json(client, url, params, remaining, deadline):
+    with client.stream("GET", url, params=params, follow_redirects=False, timeout=min(remaining, 20)) as response:
         response.raise_for_status()
         data = bytearray()
         for chunk in response.iter_bytes(chunk_size=64 * 1024):
+            if monotonic() > deadline:
+                raise ValueError("Source scan exceeded its time budget")
             data.extend(chunk)
             if len(data) > 24 * 1024 * 1024:
                 raise ValueError("Source returned more than 24 MiB")

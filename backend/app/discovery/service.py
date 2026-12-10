@@ -1,12 +1,13 @@
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from time import monotonic
 
 import httpx
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.discovery.ats import ATS_ADAPTERS
+from app.discovery.ats import ATS_ADAPTERS, scan_deadline
 from app.discovery.eligibility import canonical_url, internship_candidate
 from app.discovery.models import CompanySource, Posting
 from app.discovery.revisions import material_digest
@@ -15,7 +16,7 @@ from app.discovery.schema import Internship, SourceSpec
 DISCOVERY_COOLDOWN = timedelta(minutes=30)
 
 
-def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
+def save_postings(session: Session, jobs: list[Internship], *, commit: bool = True) -> list[int]:
     if not jobs:
         return []
     rows = {}
@@ -49,7 +50,8 @@ def save_postings(session: Session, jobs: list[Internship]) -> list[int]:
             },
         ).returning(Posting.id)
         ids.extend(session.scalars(statement))
-    session.commit()
+    if commit:
+        session.commit()
     return ids
 
 
@@ -73,20 +75,35 @@ def scan_source(session: Session, kind: str, key: str) -> int | None:
     if company is None:
         return None
     source = SourceSpec(kind=kind, key=key, company=company)
-    with httpx.Client(timeout=20, headers={"User-Agent": "InternshipHunter/0.1"}) as client:
-        jobs = ATS_ADAPTERS[kind].discover(source, client)
-    ids = save_postings(session, jobs)
-    session.execute(
-        update(Posting)
-        .where(
-            Posting.source_kind == kind,
-            Posting.source_key == key,
-            Posting.last_seen_at < now,
-            Posting.active.is_(True),
-        )
-        .values(active=False)
-    )
-    session.commit()
+    from app.discovery.evidence import derive_evidence
+    from app.discovery.matching import deterministic_match
+    from app.profile import read_profile
+
+    marker = scan_deadline.set(monotonic() + 120)
+    try:
+        with httpx.Client(timeout=20, trust_env=False, headers={"User-Agent": "InternshipHunter/0.2"}) as client:
+            jobs = ATS_ADAPTERS[kind].discover(source, client)
+        profile = read_profile(session)
+        candidates = [job for job in jobs if internship_candidate(job)]
+        qualified = sum(deterministic_match(derive_evidence(job), profile, True).status == "eligible" for job in candidates)
+        ids = save_postings(session, jobs, commit=False)
+        session.execute(update(Posting).where(
+            Posting.source_kind == kind, Posting.source_key == key,
+            Posting.last_seen_at < now, Posting.active.is_(True),
+        ).values(active=False))
+        session.execute(update(CompanySource).where(CompanySource.kind == kind, CompanySource.key == key)
+            .values(last_success_at=datetime.now(UTC), last_error=None, failure_streak=0,
+                    observed_count=len(ids), intern_count=len(candidates), qualified_count=qualified))
+        session.commit()
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        session.rollback()
+        reason = f"Provider HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else type(exc).__name__
+        session.execute(update(CompanySource).where(CompanySource.kind == kind, CompanySource.key == key)
+            .values(last_error=f"{reason}. Check board identity, availability and supported response format.", failure_streak=CompanySource.failure_streak + 1))
+        session.commit()
+        raise ValueError("Scan incomplete; previous postings retained.") from exc
+    finally:
+        scan_deadline.reset(marker)
     return len(ids)
 
 

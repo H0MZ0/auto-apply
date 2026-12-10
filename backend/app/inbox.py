@@ -171,7 +171,9 @@ def alert_listings(raw: bytes) -> list[EmailImport]:
             and path[2].isdigit()
         )
         lever = parts.hostname in {"jobs.lever.co", "jobs.eu.lever.co"} and len(path) == 2
-        if not (greenhouse or lever) or not re.fullmatch(r"[\w.-]{1,100}", path[0]):
+        ashby = parts.hostname == "jobs.ashbyhq.com" and len(path) == 2
+        smart = parts.hostname == "jobs.smartrecruiters.com" and len(path) == 2 and path[1][:1].isdigit()
+        if not (greenhouse or lever or ashby or smart) or not re.fullmatch(r"[\w.-]{1,100}", path[0]):
             continue
         subject = (
             label
@@ -212,13 +214,19 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                 if len(encoded) <= 560_000
                 else []
             )
+            if not listings:
+                continue
+            incomplete = False
             for listing in listings:
                 try:
                     job = parse_recruitment_email(listing)
                 except (ValueError, LookupError):
+                    incomplete = True
                     continue
                 save_postings(session, [job])
                 count += 1
+            if incomplete:
+                continue
             session.execute(
                 insert(AlertImport)
                 .values(

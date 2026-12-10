@@ -56,6 +56,13 @@ class CompanySource(Base):
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     company: Mapped[str] = mapped_column(String(300))
     enabled: Mapped[bool]
+    official_domain: Mapped[str | None] = mapped_column(String(300))
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_streak: Mapped[int] = mapped_column(server_default="0")
+    observed_count: Mapped[int] = mapped_column(server_default="0")
+    intern_count: Mapped[int] = mapped_column(server_default="0")
+    qualified_count: Mapped[int] = mapped_column(server_default="0")
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

@@ -1,5 +1,8 @@
+from datetime import datetime
+
 import httpx
 from fastapi import APIRouter, HTTPException
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -15,12 +18,23 @@ router = APIRouter(prefix="/api", tags=["discovery"])
 class CompanyBoard(SourceSpec):
     kind: BoardKind
     enabled: bool = True
+    official_domain: str | None = Field(default=None, max_length=253, pattern=r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+class BoardHealth(CompanyBoard):
+    last_attempt_at: datetime | None
+    last_success_at: datetime | None
+    failure_streak: int
+    observed_count: int
+    intern_count: int
+    qualified_count: int
+    last_error: str | None
 
 
 @router.get("/sources")
-def get_sources(session: Database) -> list[CompanyBoard]:
+def get_sources(session: Database) -> list[BoardHealth]:
     return [
-        CompanyBoard(kind=row.kind, key=row.key, company=row.company, enabled=row.enabled)
+        BoardHealth.model_validate(row, from_attributes=True)
         for row in session.scalars(select(CompanySource).order_by(CompanySource.company))
     ]
 
@@ -32,7 +46,7 @@ def save_source(value: CompanyBoard, session: Database) -> CompanyBoard:
         .values(**value.model_dump())
         .on_conflict_do_update(
             index_elements=[CompanySource.kind, CompanySource.key],
-            set_={"company": value.company, "enabled": value.enabled},
+            set_=value.model_dump(exclude={"kind", "key"}, exclude_unset=True),
         )
     )
     session.commit()

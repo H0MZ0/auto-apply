@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Loading } from './components/loading'
 import { Bot, Database, Mail, PauseCircle, Play, Plus, RefreshCw } from 'lucide-react'
@@ -6,7 +7,7 @@ import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
 import { localDate } from './types'
 
-type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu' | 'smartrecruiters' | 'smartrecruiters_ma' | 'ashby'; key: string; company: string; enabled: boolean }
+type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu' | 'smartrecruiters' | 'smartrecruiters_ma' | 'ashby'; key: string; company: string; enabled: boolean; official_domain: string | null; observed_count: number; intern_count: number; qualified_count: number; last_success_at: string | null; last_error: string | null; failure_streak: number }
 export const sourceName: Record<Source['kind'], string> = {
   greenhouse: 'Greenhouse', lever: 'Lever', lever_eu: 'Lever EU',
   smartrecruiters: 'SmartRecruiters', smartrecruiters_ma: 'SmartRecruiters Morocco', ashby: 'Ashby',
@@ -30,15 +31,29 @@ type AI = {
 const providerNames: Record<string, string> = { openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
 
 export function SourcesPage() {
+  const formRef = useRef<HTMLFormElement>(null)
   const sources = useResource<Source[]>('/sources')
   const change = useMutation()
   return <div className="space-y-4">
-    <form className="panel space-y-4" onSubmit={(event) => {
+    {sources.data && !sources.data.some(source => source.enabled) && <p className="notice-error" role="status">Discovery has no enabled company boards. Review a source below and add it to start scheduled scans.</p>}
+    <section className="panel space-y-3"><h2 className="section-title">Suggested boards</h2>
+      {[{company: 'Forvis Mazars Collaborative Team', kind:'smartrecruiters_ma', key:'MAZARS', url:'https://jobs.smartrecruiters.com/MAZARS/744000156270410', domain:'forvismazars.com'},
+        {company:'Linear', kind:'ashby', key:'linear', url:'https://linear.app/careers', domain:'linear.app'}].map(board =>
+        <div key={board.key} className="flex items-center justify-between gap-2"><a href={board.url} target="_blank" rel="noreferrer" className="underline">{board.company}</a>
+          <Button variant="outline" onClick={() => {
+            for (const field of ['kind', 'company', 'key', 'domain'] as const) {
+              const input = formRef.current?.elements.namedItem(field) as HTMLInputElement | null
+              if (input) input.value = board[field]
+            }
+            formRef.current?.scrollIntoView({block:'center'})
+          }}>Review board</Button></div>)}
+    </section>
+    <form ref={formRef} className="panel space-y-4" onSubmit={(event) => {
       event.preventDefault()
       const form = event.currentTarget
       const values = new FormData(form)
       void change.run(async () => {
-        await api('/sources', 'PUT', { kind: values.get('kind'), key: values.get('key'), company: values.get('company'), enabled: true })
+        await api('/sources', 'PUT', { kind: values.get('kind'), key: values.get('key'), company: values.get('company'), official_domain: values.get('domain') || null, enabled: true })
         form.reset()
         sources.reload()
       }, 'Source saved.')
@@ -51,6 +66,7 @@ export function SourcesPage() {
         <label className="field-label">Board identifier<input className="field" name="key" pattern="[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}" required /></label>
         <label className="field-label">Company name<input className="field" name="company" maxLength={300} required /></label>
       </div>
+      <label className="field-label">Verified employer email domain (optional)<input name="domain" className="field" placeholder="employer.example" /></label>
       <Button disabled={change.busy}><Plus aria-hidden /> Add board</Button>
     </form>
     {change.error && <p className="notice-error" role="alert">{change.error}</p>}
@@ -63,14 +79,16 @@ export function SourcesPage() {
       <ul className="mt-2 divide-y divide-edge">{sources.data?.map((source) => <li className="flex flex-wrap items-center justify-between gap-3 py-3"
         key={`${source.kind}-${source.key}`}>
         <div><p className="text-sm font-medium">{source.company}</p>
-          <p className="text-xs text-muted-ink">{sourceName[source.kind]} · {source.key} · {source.enabled ? 'Enabled' : 'Disabled'}</p></div>
+          <p className="text-xs text-muted-ink">{sourceName[source.kind]} · {source.key} · {source.enabled ? 'Enabled' : 'Disabled'}</p>
+          <p className="text-xs text-muted-ink">{source.last_success_at ? `Last complete scan ${localDate(source.last_success_at)} · ${source.observed_count} postings · ${source.intern_count} internships · ${source.qualified_count} eligible before owner reviews` : 'No successful scan yet'}</p>
+          {source.last_error && <p className="text-sm" role="alert">{source.last_error} ({source.failure_streak} consecutive failures)</p>}</div>
         <div className="flex gap-2">
           <Button variant="outline" disabled={change.busy || !source.enabled} onClick={() => change.run(async () => {
             await api(`/sources/${source.kind}/${source.key}/scan`, 'POST')
             sources.reload()
           }, 'Source scan completed.')}><RefreshCw aria-hidden /> Scan</Button>
           <Button variant="ghost" disabled={change.busy} onClick={() => change.run(async () => {
-            await api('/sources', 'PUT', { ...source, enabled: !source.enabled })
+            await api('/sources', 'PUT', { kind: source.kind, key: source.key, company: source.company, enabled: !source.enabled })
             sources.reload()
           }, source.enabled ? 'Source disabled.' : 'Source enabled.')}>{source.enabled ? 'Disable' : 'Enable'}</Button>
         </div>
