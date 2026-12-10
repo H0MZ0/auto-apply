@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T15
+Current task: T16
 
-Next task: T16
+Next task: T17
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -22,6 +22,7 @@ Next task: T16
 - T12 Create versioned English and French application drafts
 - T13 Track application state and import historical submissions
 - T14 Implement encrypted Gmail OAuth with live authorization pending
+- T15 Prepare, approve and preview real application email without sending
 
 ## Architecture decisions
 
@@ -61,6 +62,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T15 Twenty-five backend tests passed. Compose verified persisted document selection, owner approval, stable MIME preview and audit history. No email was sent.
 
 - T14 Twenty-four backend tests passed. OAuth account binding, single-use state and encrypted tokens passed with simulated Google responses. No real OAuth exchange or email send was performed.
 
