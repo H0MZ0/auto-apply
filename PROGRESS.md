@@ -1,11 +1,14 @@
 # Project Progress
 
-Current phase: Phase 0
+Current phase: Phase 1
 
-Next task: T01, when requested.
+Current task: T02
+
+Next task: T03
 
 ## Completed
-T00 feasibility review and zero-fee local inference proof of concept.
+- T00 feasibility review and zero-fee local inference proof of concept.
+- T01 FastAPI and Vite foundations with locked dependencies, Tailwind CSS and loopback Compose through Caddy.
 
 ## Architecture decisions
 
@@ -23,7 +26,21 @@ T00 feasibility review and zero-fee local inference proof of concept.
 - **ChatGPT Plus on Oracle Cloud remains unverified.** The private deployment lacks confirmed OpenAI access and has no issued OAuth registration or plan-use consent for this app. The owner's account-specific model catalog, token refresh and live inference require an eligible registration and owner sign-in. SIWC remains disabled.
 - **Hosted free tiers remain unverified.** No Gemini or OpenRouter API key was available. The proof of concept uses the Apache-2.0 Qwen2.5 0.5B Instruct Q4_K_M model with llama.cpp on the local CPU. It uses synthetic data, needs no credentials and incurs no inference API fee. [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
+## Required credentials
+
+No external credentials are needed for the foundation.
+
+## Known bugs
+
+None identified in completed tasks.
+
+## Deployment status
+
+Local Compose tested. OCI deployment has not started.
+
 ## Test results
+
+- T01 backend health test, Ruff, TypeScript, Vite production build and AMD64 Compose build/start passed. Caddy served the HTML and proxied the real health endpoint.
 
 - `python3 -m unittest -v experiments.test_t00_local_match` passed all five tests.
 - A live CPU run with llama.cpp build `b13145` returned valid JSON with score 85, matching skills Docker and Python, and missing skill Git. The score is illustrative and has no production calibration. Reproduce with `python3 experiments/t00_local_match.py /path/to/llama-completion /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf`. [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13145) · [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)

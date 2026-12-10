@@ -1,0 +1,21 @@
+# Internship Hunter AI
+
+Private internship discovery, matching, and application tracking.
+
+## Run locally
+
+Start the loopback-only Compose stack and open [the application](http://localhost:8080).
+
+```sh
+docker compose up --build -d --wait
+```
+
+For frontend development, use Node.js 24 and uv. Run `uv run uvicorn app.main:app --reload` in `backend/` and `npm ci && npm run dev` in `frontend/`.
+
+## Verify changes
+
+```sh
+(cd backend && uv run python -m pytest -q && uv run ruff check)
+(cd frontend && npm ci && npm run build)
+docker compose config --quiet
+```

@@ -8,7 +8,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 ## Phase 1 — Foundation
 
-- [ ] T01: Initialize FastAPI, uv, React, Vite and Docker Compose.
+- [x] T01: Initialize FastAPI, uv, React, Vite and Docker Compose.
 - [ ] T02: Configure PostgreSQL, SQLAlchemy and Alembic.
 - [ ] T03: Implement candidate profile, preferences and verified facts.
 
