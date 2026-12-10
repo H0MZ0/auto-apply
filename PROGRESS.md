@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T05
+Current task: T06
 
-Next task: T06
+Next task: T07
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -12,6 +12,7 @@ Next task: T06
 - T02 Configure PostgreSQL and Alembic
 - T03 Persist candidate facts and internship preferences
 - T04 Define normalized internship data and source adapter contract
+- T05 Implement Greenhouse and Lever public board discovery
 
 ## Architecture decisions
 
@@ -42,6 +43,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T05 Nine backend tests passed. Live feeds normalized 546 Greenhouse postings and 309 Lever postings. Lever EU parsing and pagination were tested locally.
 
 - T04 Seven backend tests passed, including unknown eligibility and source URL validation. Offline migration generation passed.
 
