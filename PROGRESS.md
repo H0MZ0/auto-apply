@@ -2,11 +2,11 @@
 
 Current phase: Phase 2
 
-Current task: T14
+Current task: T15
 
-Next task: T15
+Next task: T16
 
-## Completed
+## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
 - T01 FastAPI and Vite foundations with locked dependencies, Tailwind CSS and loopback Compose through Caddy.
 - T02 Configure PostgreSQL and Alembic
@@ -21,6 +21,7 @@ Next task: T15
 - T11 Generate versioned searchable one-page CVs in English and French
 - T12 Create versioned English and French application drafts
 - T13 Track application state and import historical submissions
+- T14 Implement encrypted Gmail OAuth with live authorization pending
 
 ## Architecture decisions
 
@@ -40,6 +41,9 @@ Next task: T15
 
 ## Required credentials
 
+Live Gmail OAuth needs an authorized Google Cloud Web OAuth client, registered callback URL, owner mailbox, and a Fernet encryption key. The callback, refresh path, account binding and encrypted storage are implemented. No account grant was available to verify live.
+
+
 Optional hosted AI requires an OpenRouter key or a Gemini key plus a Google OAuth token permitted to look up that key and read its project billing status. Gemini checks that billing is disabled before inference. Hosted routes remain unverified against owner credentials.
 
 
@@ -57,6 +61,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T14 Twenty-four backend tests passed. OAuth account binding, single-use state and encrypted tokens passed with simulated Google responses. No real OAuth exchange or email send was performed.
 
 - T13 Twenty-three backend tests passed. Live PostgreSQL import prevented duplicates across tracked URL variants and existing postings. Alembic check passed.
 
