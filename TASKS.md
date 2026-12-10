@@ -4,7 +4,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 ## Phase 0 — Feasibility
 
-- [ ] T00: Verify official ChatGPT subscription inference eligibility and run a minimal inference proof of concept. If blocked, document why and test an explicitly free alternative.
+- [x] T00: Review official ChatGPT subscription inference eligibility. Private Oracle Cloud access remains unverified. Live zero-fee local inference passed. See [PROGRESS.md](PROGRESS.md).
 
 ## Phase 1 — Foundation
 

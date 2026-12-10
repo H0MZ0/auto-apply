@@ -1,16 +1,29 @@
 # Project Progress
 
 Current phase: Phase 0
-Next task: T00
+
+Next task: T01, when requested.
 
 ## Completed
-None.
+T00 feasibility review and zero-fee local inference proof of concept.
 
 ## Architecture decisions
-See AGENTS.md and PROJECT_SPEC.md.
+
+### T00 findings (2026-12-10)
+
+- **Eligibility and billing.** Sign in with ChatGPT (SIWC) lets eligible Plus and Pro accounts use their included allowance for supported requests without an API key or separate API billing. OpenAI documents access for open-source tools and personal projects that run locally, with access limited to selected private clients. The overview directs remotely hosted apps to the interest form. This private Oracle Cloud deployment has no confirmed access. [Overview](https://developers.openai.com/siwc/token-sharing-open-source) · [Quickstart](https://developers.openai.com/siwc/quickstart) · [Cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) · [Interest form](https://openai.com/form/sign-in-with-chatgpt-interest/)
+- **OAuth registration.** The documented public-client flow uses `dynamic_agent_client` for initial registration, the actual app name, a stable opaque host ID, and browser consent with a `127.0.0.1` callback, state, nonce and S256 PKCE. It needs no client secret or partner API key. Save the issued client ID for the selected user and workspace and use it for code exchange and later sign-ins. Verify the ID token signature and claims and require the granted `chatgpt.tokens.use.direct` scope before inference. [Registration and sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+- **Models and requests.** Discover the current account-specific model catalog with the OAuth bearer token via `GET https://api.openai.com/v1/models`. Use a listed model slug in `POST https://api.openai.com/v1/responses` with an input array, `store: false` and `stream: true`. Require `response.completed`. Example model IDs are illustrative. The preview excludes HTTP background mode, persisted conversations, file search, Code Interpreter and hosted MCP. [Models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) · [Preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+- **Refresh.** Access tokens last one hour and rotating refresh tokens last 30 days. With `offline_access`, refresh near expiry at the documented OAuth token endpoint using the issued client ID, current refresh token and resource, omitting scope. Serialize refreshes and atomically replace the protected tokens and expiry. Reauthorize if the grant expires or is revoked. [Accounts and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions) · [Token reference](https://developers.openai.com/siwc/token-sharing-open-source/token-reference)
+- **Self-hosted VMs.** The open-source VM guide calls for a separate persistent VM host ID, OAuth on the browser's machine and secure transfer of the same app's protected registration and token metadata. Preserve the VM host ID and give the VM sole ownership of subsequent refreshes. Transferred sessions lack host-specific attribution and revocation. The SIWC Terms separately require persistent token storage to be local and user-controlled while allowing requests from a remote runtime under the user's sole control. Confirm with OpenAI how the storage requirement applies to the proposed private Oracle VM before transferring tokens. [Self-hosted VMs](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) · [SIWC Terms](https://openai.com/policies/sign-in-with-chatgpt-terms/)
+- **Usage restrictions.** Use the plan only for the connected app and authenticated owner, obtain express consent before scheduled inference, and respect plan and app limits. Plus has a shared five-hour allowance across connected apps. Keep app credit use off and stop at the applicable limit to enforce the zero-spend requirement. [SIWC Terms](https://openai.com/policies/sign-in-with-chatgpt-terms/) · [Accounts and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions) · [Usage settings](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
 
 ## Blockers
-None identified yet.
+
+- **ChatGPT Plus on Oracle Cloud remains unverified.** The private deployment lacks confirmed OpenAI access and has no issued OAuth registration or plan-use consent for this app. The owner's account-specific model catalog, token refresh and live inference require an eligible registration and owner sign-in. SIWC remains disabled.
+- **Hosted free tiers remain unverified.** No Gemini or OpenRouter API key was available. The proof of concept uses the Apache-2.0 Qwen2.5 0.5B Instruct Q4_K_M model with llama.cpp on the local CPU. It uses synthetic data, needs no credentials and incurs no inference API fee. [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
 ## Test results
-Not executed yet.
+
+- `python3 -m unittest -v experiments.test_t00_local_match` passed all five tests.
+- A live CPU run with llama.cpp build `b13145` returned valid JSON with score 85, matching skills Docker and Python, and missing skill Git. The score is illustrative and has no production calibration. Reproduce with `python3 experiments/t00_local_match.py /path/to/llama-completion /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf`. [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13145) · [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
