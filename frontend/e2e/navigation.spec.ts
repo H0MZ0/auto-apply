@@ -148,3 +148,26 @@ test('leaving a loading page aborts its read and keeps the new page interactive'
   await expect(page.locator('html')).toHaveAttribute('data-profile-aborted', 'yes')
   release()
 })
+
+test('connecting ChatGPT keeps analysis off until the owner saves permissions', async ({ page }) => {
+  const origin = process.env.E2E_ORIGIN!
+  const connection = {
+    origin, configured: true, connected: true, enabled: false, scheduled: false,
+    worker_enabled: true, active: 'oaiapp_fixture', accounts: [{id: 'oaiapp_fixture', label: 'Fixture'}],
+    models: { example: 'Fixture model' }, model: 'example',
+  }
+  await page.route('**/api/integrations/chatgpt', route => route.fulfill({ json: connection }))
+  await page.route('**/api/integrations/chatgpt/permissions', route => {
+    const grant = route.request().postDataJSON()
+    expect(grant).toEqual({ included_only_confirmed: true, scheduled: false, model: 'example' })
+    connection.enabled = true
+    return route.fulfill({json: {enabled: true}})
+  })
+  await page.goto('/settings')
+  await signIn(page)
+  await expect(page.getByText('Connected as Fixture. Analysis is off.')).toBeVisible()
+  await expect(page.getByLabel('Also allow the worker')).not.toBeChecked()
+  await page.getByLabel('I turned off credit use').check()
+  await page.getByRole('button', {name: 'Save permissions'}).click()
+  await expect(page.getByText('Connected as Fixture. Analysis is enabled.')).toBeVisible()
+})

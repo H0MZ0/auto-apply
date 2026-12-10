@@ -34,6 +34,7 @@ services:
       POSTGRES_PASSWORD: ${RUNTIME_DB_PASSWORD:-${POSTGRES_PASSWORD}}
       POSTGRES_HOST: db
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      AI_BACKGROUND_ENABLED: ${AI_BACKGROUND_ENABLED:-false}
       OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:-}
       GREENHOUSE_AUTHORIZED_BOARD: ${GREENHOUSE_AUTHORIZED_BOARD:-}
       GREENHOUSE_BOARD_API_KEY: ${GREENHOUSE_BOARD_API_KEY:-}
@@ -75,6 +76,7 @@ services:
     build: ./backend
     command: ["python", "-m", "app.worker"]
     environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
       <<: *database-env
       POSTGRES_USER: ${RUNTIME_DB_USER:-internship}
       POSTGRES_PASSWORD: ${RUNTIME_DB_PASSWORD:-${POSTGRES_PASSWORD}}

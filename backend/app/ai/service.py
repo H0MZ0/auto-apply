@@ -89,6 +89,7 @@ def infer(
     data: dict,
     schema: dict,
     validate: Callable[[dict], dict],
+    background: bool = False,
 ) -> dict | None:
     raw = json.dumps(data, sort_keys=True, ensure_ascii=False)
     schema_text = json.dumps(schema, sort_keys=True)
@@ -99,7 +100,7 @@ def infer(
     if len((raw + instructions + schema_text).encode()) + 128 > input_limit or not output_limit:
         return None
     with httpx.Client(timeout=25, trust_env=False, follow_redirects=False) as client:
-        for provider in providers():
+        for provider in providers(session, background=background):
             identity = json.dumps(
                 [provider.name, provider.model, instructions, raw, schema_text, output_limit]
             )

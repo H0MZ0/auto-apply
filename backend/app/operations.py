@@ -120,7 +120,7 @@ def ai_status(session: Database) -> dict:
         for row in session.scalars(select(AIUsage).where(AIUsage.day == day))
     }
     health = {row.provider: row for row in session.scalars(select(AIHealth))}
-    configured = {provider.name: provider.model for provider in providers()}
+    configured = {provider.name: provider.model for provider in providers(session)}
     return {
         "day": day,
         "requests": counts.get("total", 0),
@@ -137,7 +137,7 @@ def ai_status(session: Database) -> dict:
                 "requests": counts.get(name, 0),
                 "checked_at": health[name].checked_at if name in health else None,
             }
-            for name in ("openrouter", "gemini", "local")
+            for name in ("chatgpt", "openrouter", "gemini", "local")
         ],
     }
 

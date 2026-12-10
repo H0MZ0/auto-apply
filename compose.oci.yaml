@@ -32,6 +32,7 @@ services:
 
   worker:
     environment:
+      APP_ORIGIN: https://${APP_DOMAIN}
       GMAIL_REDIRECT_URI: https://${APP_DOMAIN}/api/integrations/gmail/callback
     init: true
     cpus: 1

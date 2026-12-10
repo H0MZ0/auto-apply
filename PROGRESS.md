@@ -115,3 +115,15 @@ Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base ima
 
 - `python3 -m unittest -v experiments.test_t00_local_match` passed all five tests.
 - A live CPU run with llama.cpp build `b13145` returned valid JSON with score 85, matching skills Docker and Python, and missing skill Git. The score is illustrative and has no production calibration. Reproduce with `python3 experiments/t00_local_match.py /path/to/llama-completion /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf`. [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13145) · [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+
+## Local Docker commands
+
+Added Make shortcuts for building, running, inspecting and removing the local Compose stack. Verified help and Compose configuration with a temporary GNU Make 4.3 binary and dry-ran the lifecycle targets.
+
+## Local ChatGPT connection
+
+Settings can link a local owner's ChatGPT account with OpenAI's PKCE flow, validate its signed identity and fetch the account's visible models. PostgreSQL stores encrypted credentials and explicit manual/scheduled permissions. Matching uses the existing budgets, validation, cache and deterministic fallback. Setup is in README.md.
+
+Verification used mocked OpenAI services. The owner must complete live consent, disable app credit use in ChatGPT and run an eligible listing through Analyze. Private OCI plan use remains unverified and disabled. No live inference or submission was performed.
+
+Checks passed: 71 backend tests, 6 Chromium tests, lint, frontend typecheck/build, migration drift check, dry-run application and restart-recovery fixtures.

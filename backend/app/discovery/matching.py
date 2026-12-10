@@ -549,6 +549,10 @@ def validate_analysis(data: dict, source: str, allowed_ids: tuple = ()) -> dict:
 
 @router.post("/{posting_id}/analyze")
 def analyze_listing(posting_id: int, session: Database) -> Listing:
+    return _analyze_listing(posting_id, session, background=False)
+
+
+def _analyze_listing(posting_id: int, session: Database, *, background: bool) -> Listing:
     posting = find_posting(session, posting_id)
     canonical = session.scalar(distinct_postings().where(Posting.url_hash == posting.url_hash))
     if canonical is None:
@@ -573,7 +577,7 @@ def analyze_listing(posting_id: int, session: Database) -> Listing:
         )
         session.commit()
         return item
-    if not providers():
+    if not providers(session, background=background):
         return item
 
     profile = read_profile(session)
@@ -608,6 +612,7 @@ def analyze_listing(posting_id: int, session: Database) -> Listing:
         },
         schema=Analysis.model_json_schema(),
         validate=validate,
+        background=background,
     )
     values = dict(
         source_revision=item.source_revision,
@@ -632,7 +637,7 @@ def analyze_recent() -> None:
     with Session(get_engine()) as session:
         session.execute(delete(AIClaim).where(AIClaim.expires_at <= datetime.now(UTC)))
         session.commit()
-        if os.getenv("AI_BACKGROUND_ENABLED", "false").lower() != "true" or not providers():
+        if os.getenv("AI_BACKGROUND_ENABLED", "false").lower() != "true" or not providers(session, background=True):
             return
         profile_revision = read_profile(session).revision
         query = distinct_postings(candidates_only=True).outerjoin(
@@ -659,4 +664,4 @@ def analyze_recent() -> None:
         ]
     for posting_id in ids:
         with Session(get_engine()) as session:
-            analyze_listing(posting_id, session)
+            _analyze_listing(posting_id, session, background=True)

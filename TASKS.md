@@ -64,3 +64,12 @@ Each task must include working implementation, relevant tests, acceptance checks
 External integration blockers must be recorded explicitly. Do not mark an integration as verified without a successful real test.
 
 Never send real applications during automated testing.
+
+## Local operations
+
+- [x] Add discoverable Makefile commands for local Compose operations and volume-preserving removal.
+
+## ChatGPT plan connection
+
+- [x] Add owner-only local ChatGPT sign-in, encrypted registration and refresh, model selection, explicit analysis permissions and worker integration.
+- [ ] Verify this owner's live consent and one included-plan analysis. Private OCI plan use remains blocked pending confirmed eligibility.

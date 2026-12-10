@@ -7,8 +7,10 @@ Private internship discovery, matching, and application tracking.
 Set a strong, unique `POSTGRES_PASSWORD` in a local `.env` copied from `.env.example`, and set `OWNER_PASSWORD_HASH` using the output of `(cd backend && uv run python -m app.auth)`. Start the loopback-only Compose stack and open [the application](http://localhost:8080).
 
 ```sh
-docker compose up --build -d --wait
+make rebuild
 ```
+
+The shortcuts require GNU Make. On Ubuntu, install it once with `sudo apt install make`. Run `make help` to list commands. Use `make status` to see containers, `make logs SERVICE=worker` to follow one service, and `make remove` to take down the local stack while keeping the database and backup volumes.
 
 For frontend development, use Node.js 24 and uv. Run `uv run uvicorn app.main:app --reload` in `backend/` and `npm ci && npm run dev` in `frontend/`.
 
@@ -61,7 +63,16 @@ Delivery starts in dry-run mode. Create a candidate profile with verified facts,
 
 To enable owner-approved Gmail sending, connect Gmail, set `DRY_RUN=false`, restart the stack, then approve and use **Send live email** on the specific application. To also authorize autonomous delivery, set `AUTO_APPLY_ENABLED=true`, restart, and enter **ENABLE AUTONOMOUS APPLICATIONS** on the Automation page. It requires owner-verified eligibility, a published recruitment destination, current documents, a score of at least 90, and available daily attempts. Emergency pause applies to future attempts. Check Gmail Sent after uncertain delivery and resolve it manually.
 
-Optional inference is limited to configured free providers. Gemini requires an API key and a Google OAuth token with permission to look up the key and verify billing is disabled for its project. OpenRouter uses its free router. To opt in to scheduled analysis, set `AI_BACKGROUND_ENABLED=true`. Check `.env.example` for request budgets and job schedules. ChatGPT subscription inference remains disabled pending verified access for the private deployment.
+Optional inference is limited to configured free providers. Gemini requires an API key and a Google OAuth token with permission to look up the key and verify billing is disabled for its project. OpenRouter uses its free router. To opt in to scheduled analysis, set `AI_BACKGROUND_ENABLED=true`. Check `.env.example` for request budgets and job schedules. On a personal installation running locally, you can also connect ChatGPT Plus for matching.
+
+### Connect ChatGPT locally
+
+1. Keep a stable Fernet key in `CREDENTIAL_ENCRYPTION_KEY` in your private `.env`. If this is a fresh setup, generate a key with `(cd backend && uv run python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')`. Keep an existing key to preserve connected accounts. Run `make rebuild`.
+2. On the same machine, open [local Settings](http://127.0.0.1:8080/settings), sign in as the owner and select **Continue with ChatGPT**. Use the port from your installation. OpenAI returns you to Settings with the models available to your account.
+3. Open [ChatGPT usage settings](https://chatgpt.com/settings/usage), find Internship Hunter AI, and disable credit use after plan limits. The app cannot read this setting. Choose a model, confirm included-only usage, and save permissions.
+4. Open an eligible internship under **Discover** and select **Analyze**. For scheduled analysis, also allow background work in Settings and set `AI_BACKGROUND_ENABLED=true` before rebuilding. Application delivery has its own authorization. Disconnecting ChatGPT stops new plan requests and attempts to revoke the renewable session.
+
+The private OCI deployment has no verified plan-use approval. Its Settings screen explains that limitation. Local sign-in uses OpenAI’s documented public client with a loopback callback. [OpenAI eligibility](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) · [Sign-in flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [Models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
 
 ## V2 operating workflow
 

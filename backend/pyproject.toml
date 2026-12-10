@@ -16,6 +16,7 @@ dependencies = [
     "sqlalchemy>=2.0,<2.1",
     "uvicorn>=0.34,<1",
     "weasyprint>=69,<71",
+    "pyjwt[crypto]>=2.10.1,<3",
 ]
 
 [dependency-groups]

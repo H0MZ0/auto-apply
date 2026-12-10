@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Loading } from './components/loading'
 import { Bot, Database, Mail, PauseCircle, Play, Plus, RefreshCw } from 'lucide-react'
+import { ChatGPTSettings } from './chatgpt'
 import { api } from './api'
 import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
@@ -31,7 +32,7 @@ type AI = {
   output_limit: number
   providers: { name: string; model: string | null; status: string; requests: number; checked_at: string | null }[]
 }
-const providerNames: Record<string, string> = { openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
+const providerNames: Record<string, string> = { chatgpt: 'ChatGPT plan', openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
 
 export function SourcesPage() {
   const [preview, setPreview] = useState<{found:number;skipped:number;items:{title:string;url:string}[];company:string} | null>(null)
@@ -223,6 +224,7 @@ export function SettingsPage() {
   const [query] = useSearchParams()
   const callback = query.get('gmail')
   return <div className="grid gap-4 xl:grid-cols-2">
+    <ChatGPTSettings />
     <section className="panel space-y-4">
       <div className="flex justify-between"><h2 className="section-title">Gmail</h2><Mail className="size-4 text-muted-ink" aria-hidden /></div>
       {callback === 'connected' && <p className="text-sm" role="status">Google authorization completed.</p>}

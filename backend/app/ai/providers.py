@@ -6,6 +6,9 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 import httpx
+from sqlalchemy.orm import Session
+
+from app.ai.chatgpt import available
 
 
 class ProviderUnavailable(Exception):
@@ -113,8 +116,10 @@ class Gemini:
         )
 
 
-def providers() -> list[Provider]:
+def providers(session: Session | None = None, *, background: bool = False) -> list[Provider]:
     configured: list[Provider] = []
+    if session is not None and (plan := available(session, background)):
+        configured.append(plan)
     if key := os.getenv("OPENROUTER_API_KEY"):
         configured.append(
             ChatCompletions(

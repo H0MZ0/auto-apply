@@ -1,5 +1,6 @@
 from alembic import context
 
+from app.ai.chatgpt import Account, Installation
 from app.ai.models import AICache, AIClaim, AIHealth, AIUsage
 from app.applications.models import Application, ApplicationControl, ApplicationEvent, DispatchUsage
 from app.auth import LoginWindow, OwnerSession
@@ -14,6 +15,7 @@ from app.notifications import TelegramDelivery
 from app.operations import SystemEvent, WorkerHeartbeat
 from app.profile import CandidateRecord
 
+assert Account.metadata is Installation.metadata is Base.metadata
 assert CandidateRecord.metadata is Base.metadata
 assert Document.metadata is Base.metadata
 assert FollowUp.metadata is Base.metadata
