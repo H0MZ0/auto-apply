@@ -1,7 +1,11 @@
-import { Activity, LayoutDashboard, LogOut, Moon, Sun, Search, ClipboardCheck } from 'lucide-react'
+import { Activity, LayoutDashboard, LogOut, Moon, Sun, Search, ClipboardCheck, BriefcaseBusiness, Inbox, FileText, UserRound } from 'lucide-react'
 import { StrictMode, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ApplicationsPage } from './applications'
+import { InboxPage } from './inbox'
+import { ProfilePage } from './profile'
+import { StudioPage } from './studio'
 import { api, ApiError } from './api'
 import { Button } from './components/ui/button'
 import { DiscoverPage, ListingPage } from './discover'
@@ -34,6 +38,10 @@ const pages = [
   { path: '/', label: 'Overview', icon: LayoutDashboard, render: () => <OverviewPage /> },
   { path: '/discover', label: 'Discover', icon: Search, render: () => <DiscoverPage /> },
   { path: '/review', label: 'Review queue', icon: ClipboardCheck, render: () => <DiscoverPage reviewOnly /> },
+  { path: '/applications', label: 'Applications', icon: BriefcaseBusiness, render: () => <ApplicationsPage /> },
+  { path: '/inbox', label: 'Inbox', icon: Inbox, render: () => <InboxPage /> },
+  { path: '/studio', label: 'CV Studio', icon: FileText, render: () => <StudioPage /> },
+  { path: '/profile', label: 'Candidate profile', icon: UserRound, render: () => <ProfilePage /> },
 ]
 
 function PageShell({ children, title, dark, toggleTheme, signOut }: {

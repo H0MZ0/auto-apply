@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T25
+Current task: T26
 
-Next task: T26
+Next task: T27
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -32,6 +32,7 @@ Next task: T26
 - T22 Back up and restore encrypted PostgreSQL data and monitor worker health
 - T23 Build a responsive dashboard with live analytics and theme controls
 - T24 Build searchable discovery, internship details and eligibility review
+- T25 Build application Kanban, recruitment inbox and CV Studio
 
 ## Architecture decisions
 
@@ -74,6 +75,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T25 TypeScript and production build passed. Chromium verified real Kanban audit history and versioned PDF preview through the CV Studio.
 
 - T24 TypeScript and production build passed. Chromium navigated from the real review queue to the matching and evidence screen within the clean Compose workflow.
 

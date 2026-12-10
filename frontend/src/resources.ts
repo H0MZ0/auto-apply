@@ -18,7 +18,28 @@ export function useResource<T>(path: string | null) {
     })
     return () => { current = false }
   }, [path, revision])
-  const selected = result?.path === path && result.revision === revision ? result : undefined
-  return { data: selected?.data, error: selected?.error, loading: Boolean(path && !selected),
+  const selected = result?.path === path ? result : undefined
+  const loading = Boolean(path && selected?.revision !== revision)
+  return { data: selected?.data, error: loading ? undefined : selected?.error, loading,
            reload: () => setRevision((value) => value + 1) }
+}
+
+export function useMutation() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  async function run(action: () => Promise<void>, success = '') {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await action()
+      setNotice(success)
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { run, busy, error, notice }
 }

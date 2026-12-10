@@ -154,7 +154,7 @@ export function ListingPage({ id }: { id: string }) {
         if (!next.match.analysis) setNotice('Deterministic match shown. No free AI analysis was available.')
       } else {
         const application = await api<Application>('/applications', 'POST', { posting_id: Number(id) })
-        setNotice(`Application ${application.id} saved as a draft.`)
+        window.location.assign(`/applications?id=${application.id}`)
       }
     } catch (err) {
       setError(errorText(err))
