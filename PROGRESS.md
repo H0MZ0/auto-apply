@@ -1,15 +1,16 @@
 # Project Progress
 
-Current phase: Phase 1
+Current phase: Phase 2
 
-Current task: T03
+Current task: T04
 
-Next task: T04
+Next task: T05
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
 - T01 FastAPI and Vite foundations with locked dependencies, Tailwind CSS and loopback Compose through Caddy.
 - T02 Configure PostgreSQL and Alembic
+- T03 Persist candidate facts and internship preferences
 
 ## Architecture decisions
 
@@ -40,6 +41,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T03 Three backend tests passed. A live PostgreSQL API round-trip and Alembic metadata check passed.
 
 - T02 Live AMD64 Compose migration, readiness, and PostgreSQL restart persistence passed. Backend tests, lint and offline migration generation passed.
 

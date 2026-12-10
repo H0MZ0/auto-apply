@@ -10,7 +10,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 - [x] T01: Initialize FastAPI, uv, React, Vite and Docker Compose.
 - [x] T02: Configure PostgreSQL, SQLAlchemy and Alembic.
-- [ ] T03: Implement candidate profile, preferences and verified facts.
+- [x] T03: Implement candidate profile, preferences and verified facts.
 
 ## Phase 2 — Discovery
 
