@@ -1,9 +1,10 @@
-import { Activity, LayoutDashboard, LogOut, Moon, Sun } from 'lucide-react'
+import { Activity, LayoutDashboard, LogOut, Moon, Sun, Search, ClipboardCheck } from 'lucide-react'
 import { StrictMode, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, ApiError } from './api'
 import { Button } from './components/ui/button'
+import { DiscoverPage, ListingPage } from './discover'
 import { OverviewPage } from './overview'
 import { errorText } from './resources'
 import './style.css'
@@ -31,6 +32,8 @@ function Brand() {
 
 const pages = [
   { path: '/', label: 'Overview', icon: LayoutDashboard, render: () => <OverviewPage /> },
+  { path: '/discover', label: 'Discover', icon: Search, render: () => <DiscoverPage /> },
+  { path: '/review', label: 'Review queue', icon: ClipboardCheck, render: () => <DiscoverPage reviewOnly /> },
 ]
 
 function PageShell({ children, title, dark, toggleTheme, signOut }: {
@@ -114,7 +117,10 @@ function App() {
     </section>
   </main>
 
-  const active = pages.find((item) => item.path === window.location.pathname) ?? pages[0]
+  const posting = window.location.pathname.match(/^\/discover\/(\d+)$/)
+  const active = posting
+    ? { label: 'Internship details', render: () => <ListingPage id={posting[1]} /> }
+    : pages.find((item) => item.path === window.location.pathname) ?? pages[0]
   return <PageShell title={active.label} {...theme} signOut={signOut}>
     {error && <p className="notice-error mb-4" role="alert">{error}</p>}
     {active.render()}

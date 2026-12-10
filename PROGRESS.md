@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T24
+Current task: T25
 
-Next task: T25
+Next task: T26
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -31,6 +31,7 @@ Next task: T25
 - T21 Prepare OCI Compose deployment with Caddy HTTPS
 - T22 Back up and restore encrypted PostgreSQL data and monitor worker health
 - T23 Build a responsive dashboard with live analytics and theme controls
+- T24 Build searchable discovery, internship details and eligibility review
 
 ## Architecture decisions
 
@@ -73,6 +74,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T24 TypeScript and production build passed. Chromium navigated from the real review queue to the matching and evidence screen within the clean Compose workflow.
 
 - T23 Backend checks, production Vite build and Chromium passed, including responsive layout, theme switching and the real dry-run workflow.
 

@@ -40,7 +40,7 @@ export function OverviewPage() {
             <ul className="mt-3 divide-y divide-edge">{data.recent.map((item) => (
               <li className="flex items-center justify-between gap-4 py-3" key={item.id}>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{item.job.title}</p>
+                  <a className="block truncate text-sm font-medium hover:text-indigo-600" href={`/discover/${item.id}`}>{item.job.title}</a>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-ink">
                     {item.job.source.company}
                     {item.job.workplace === 'remote' && <><Globe2 className="size-3" aria-hidden /> Remote</>}

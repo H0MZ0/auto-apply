@@ -49,3 +49,10 @@
   .progress-bar::-webkit-progress-value { background: #6366f1; }
   .progress-bar::-moz-progress-bar { background: #6366f1; }
 }
+
+@layer components {
+  .field-label { @apply block text-sm font-medium; }
+  .data-table { @apply w-full min-w-140 text-left text-sm; }
+  .data-table th { @apply bg-canvas px-4 py-3 text-xs font-medium text-muted-ink; }
+  .data-table td { @apply border-t border-edge px-4 py-3 align-middle; }
+}

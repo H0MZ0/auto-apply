@@ -1,0 +1,204 @@
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Filter, Globe2, ScanSearch, Search } from 'lucide-react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { api } from './api'
+import { Button } from './components/ui/button'
+import { errorText, useResource } from './resources'
+import type { Application, Eligibility, Listing, Verification } from './types'
+
+export function EligibilityBadge({ status }: { status: Eligibility }) {
+  return <span className={`pill ${status === 'eligible' ? 'pill-green' : status === 'review' ? 'pill-amber' : ''}`}>
+    {status === 'eligible' ? 'Eligible' : status === 'review' ? 'Needs verification' : 'Excluded'}
+  </span>
+}
+
+const PAGE_SIZE = 25
+
+export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
+  const query = new URLSearchParams(window.location.search)
+  const [search, setSearch] = useState(query.get('q') ?? '')
+  const [draft, setDraft] = useState(search)
+  const [status, setStatus] = useState('')
+  const [offset, setOffset] = useState(0)
+  const params = new URLSearchParams({ q: search, limit: String(PAGE_SIZE), offset: String(offset) })
+  if (reviewOnly || status) params.set('status', reviewOnly ? 'review' : status)
+  const internships = useResource<Listing[]>(`/internships?${params}`)
+
+  function applySearch(event: FormEvent) {
+    event.preventDefault()
+    setSearch(draft.trim())
+    setOffset(0)
+  }
+
+  return <section className="panel overflow-hidden p-0">
+    <form className="flex flex-col gap-3 border-b border-edge p-4 sm:flex-row sm:items-end" onSubmit={applySearch}>
+      <label className="flex-1 text-sm font-medium">
+        Search internships
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-ink" aria-hidden />
+          <input className="field pl-9" type="search" maxLength={120} value={draft}
+            onChange={(event) => setDraft(event.currentTarget.value)} placeholder="Role, company, or location" />
+        </div>
+      </label>
+      {!reviewOnly && <label className="text-sm font-medium">
+        Eligibility
+        <select className="field" aria-label="Filter by eligibility" value={status}
+          onChange={(event) => { setStatus(event.currentTarget.value); setOffset(0) }}>
+          <option value="">Eligible and review</option>
+          <option value="eligible">Eligible</option>
+          <option value="review">Needs verification</option>
+          <option value="excluded">Excluded</option>
+        </select>
+      </label>}
+      <Button type="submit" className="min-h-10"><Filter aria-hidden /> Search</Button>
+    </form>
+    {internships.error && <p className="notice-error m-4" role="alert">{internships.error}</p>}
+    {internships.loading && <p className="empty px-4" role="status">Loading internships…</p>}
+    {internships.data?.length === 0 && <p className="empty px-4">
+      {reviewOnly ? 'No internships are waiting for verification.' : 'No internships match these filters.'}
+    </p>}
+    {!!internships.data?.length && <div className="overflow-x-auto">
+      <table className="data-table">
+        <thead><tr><th scope="col">Internship</th><th scope="col">Location</th><th scope="col">Eligibility</th><th scope="col">Score</th></tr></thead>
+        <tbody>{internships.data.map((item) => (
+          <tr key={item.id}>
+            <td><a className="font-medium hover:text-indigo-600 dark:hover:text-indigo-300" href={`/discover/${item.id}`}>{item.job.title}</a>
+              <div className="mt-1 text-xs text-muted-ink">{item.job.source.company}</div></td>
+            <td className="text-muted-ink">{item.job.workplace === 'remote' ? 'Remote' : item.job.location ?? 'Unverified'}</td>
+            <td><EligibilityBadge status={item.match.status} /></td>
+            <td className="tabular-nums">{item.match.score}/100</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>}
+    <div className="flex justify-end gap-2 border-t border-edge p-4">
+      <Button variant="outline" disabled={!offset || internships.loading} onClick={() => setOffset(offset - PAGE_SIZE)}>Previous</Button>
+      <Button variant="outline" disabled={internships.data?.length !== PAGE_SIZE} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</Button>
+    </div>
+  </section>
+}
+
+function VerifyForm({ listing, onSave }: { listing: Listing; onSave: (next: Listing) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const existing = listing.verification
+  async function verify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setSaved(false)
+    const fields = new FormData(event.currentTarget)
+    const value = (key: string) => String(fields.get(key) ?? '').trim()
+    const form = {
+      evidence_url: value('url'),
+      evidence: value('evidence'),
+      paid: value('paid') === '' ? null : value('paid') === 'yes',
+      duration_months: value('months') ? Number(value('months')) : null,
+      workplace: value('workplace') || null,
+      location: value('location') || null,
+      eligible_countries: value('countries') ? value('countries').toUpperCase().split(/[,\s]+/) : null,
+    } as Verification
+    try {
+      onSave(await api<Listing>(`/internships/${listing.id}/verification`, 'PUT', form))
+      setSaved(true)
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <form className="panel space-y-4" onSubmit={verify}>
+    <h2 className="section-title">Verify eligibility</h2>
+    <label className="field-label">Evidence URL<input name="url" type="url" className="field" required defaultValue={existing?.evidence_url ?? listing.job.url} /></label>
+    <label className="field-label">What the source confirms<textarea name="evidence" className="field" required rows={3}
+      minLength={8} maxLength={1500} defaultValue={existing?.evidence ?? ''} /></label>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="field-label">Compensation
+        <select className="field" name="paid" defaultValue={existing?.paid == null ? '' : existing.paid ? 'yes' : 'no'}>
+          <option value="">Unknown</option><option value="yes">Paid</option><option value="no">Unpaid</option>
+        </select>
+      </label>
+      <label className="field-label">Duration in months<input type="number" className="field" min={1} max={36} name="months" defaultValue={existing?.duration_months ?? ''} /></label>
+      <label className="field-label">Workplace
+        <select name="workplace" className="field" defaultValue={existing?.workplace ?? listing.job.workplace ?? ''}>
+          <option value="">Unknown</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option>
+        </select>
+      </label>
+      <label className="field-label">Verified city<input name="location" className="field" maxLength={300} defaultValue={existing?.location ?? listing.job.location ?? ''} /></label>
+    </div>
+    <label className="field-label">Eligible countries for remote work<input className="field" name="countries" placeholder="ISO country codes, e.g. MA"
+      defaultValue={existing?.eligible_countries?.join(', ') ?? ''} /></label>
+    {error && <p className="notice-error" role="alert">{error}</p>}
+    {saved && <p className="text-sm text-muted-ink" role="status">Verification saved.</p>}
+    <Button disabled={busy}>{busy ? 'Saving…' : 'Save verification'}</Button>
+  </form>
+}
+
+export function ListingPage({ id }: { id: string }) {
+  const fetched = useResource<Listing>(`/internships/${id}`)
+  const [updated, setUpdated] = useState<Listing>()
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const listing = updated ?? fetched.data
+
+  async function act(action: 'analyze' | 'apply') {
+    setError('')
+    setNotice('')
+    setBusy(true)
+    try {
+      if (action === 'analyze') {
+        const next = await api<Listing>(`/internships/${id}/analyze`, 'POST')
+        setUpdated(next)
+        if (!next.match.analysis) setNotice('Deterministic match shown. No free AI analysis was available.')
+      } else {
+        const application = await api<Application>('/applications', 'POST', { posting_id: Number(id) })
+        setNotice(`Application ${application.id} saved as a draft.`)
+      }
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (fetched.error) return <p className="notice-error" role="alert">{fetched.error}</p>
+  if (!listing) return <p role="status" className="text-muted-ink">Loading internship…</p>
+  const { job, match } = listing
+  return <div className="space-y-4">
+    <Button asChild variant="ghost"><a href="/discover"><ArrowLeft aria-hidden /> Discover</a></Button>
+    <section className="panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><p className="text-sm text-muted-ink">{job.source.company}</p><h2 className="mt-1 text-xl font-semibold">{job.title}</h2></div>
+        <EligibilityBadge status={match.status} />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 text-sm">
+        <span className="pill"><Globe2 className="size-3" aria-hidden /> {job.workplace ?? 'Workplace unverified'}{job.location ? ` · ${job.location}` : ''}</span>
+        {job.duration_months && <span className="pill">{job.duration_months} months</span>}
+        {job.paid !== null && <span className="pill">{job.paid ? 'Paid' : 'Unpaid'}</span>}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button asChild variant="outline"><a href={job.url} target="_blank" rel="noreferrer">Original listing <ArrowUpRight aria-hidden /></a></Button>
+        <Button disabled={busy || match.status === 'excluded'} onClick={() => act('apply')}><BriefcaseBusiness aria-hidden /> Create application draft</Button>
+      </div>
+      {error && <p className="notice-error mt-3" role="alert">{error}</p>}
+      {notice && <p className="mt-3 text-sm text-muted-ink" role="status">{notice}</p>}
+    </section>
+    <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
+      <section className="panel space-y-4">
+        <div className="flex items-center justify-between gap-3"><h2 className="section-title">Match explanation</h2><strong className="pill tabular-nums">{match.score}/100</strong></div>
+        {!!match.reasons.length && <ul className="list-disc space-y-1 pl-4 text-sm text-muted-ink">{match.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+        <div><h3 className="text-sm font-semibold">Matching skills</h3><p className="mt-1 text-sm text-muted-ink">{match.matching_skills.join(', ') || 'No matching verified skills found.'}</p></div>
+        <div><h3 className="text-sm font-semibold">Missing skills</h3><p className="mt-1 text-sm text-muted-ink">{match.missing_skills.join(', ') || 'No missing skills identified.'}</p></div>
+        {match.analysis && <div className="space-y-2 text-sm"><p>{match.analysis.summary}</p>
+          <ul className="list-disc pl-4 text-muted-ink">{match.analysis.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div>}
+        <Button variant="outline" disabled={busy || match.status !== 'eligible'} onClick={() => act('analyze')}><ScanSearch aria-hidden /> Analyze</Button>
+      </section>
+      <VerifyForm listing={listing} onSave={setUpdated} />
+    </div>
+    <section className="panel"><h2 className="section-title">Listing description</h2>
+      <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{job.description || 'The source did not publish a description.'}</p>
+    </section>
+  </div>
+}

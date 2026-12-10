@@ -33,6 +33,10 @@ test('owner workflow persists evidence, documents and one safe application', asy
 
   const listing = await (await page.request.get(`${base}/internships/${id}`)).json()
   expect(listing.match.status).toBe('review')
+  await page.getByRole('link', { name: 'Review queue' }).click()
+  await page.getByRole('link', { name: 'Python backend internship' }).click()
+  await expect(page.getByRole('heading', { name: 'Verify eligibility' })).toBeVisible()
+  await expect(page.getByText('Needs verification', { exact: true })).toBeVisible()
   const verified = await call(`/internships/${id}/verification`, 'PUT', {
     evidence_url: 'https://example.org/internship', evidence: 'Synthetic evidence for the integration test.',
     paid: true, duration_months: 5, workplace: 'remote', eligible_countries: ['MA'],
@@ -60,7 +64,7 @@ test('owner workflow persists evidence, documents and one safe application', asy
   expect((await page.request.post(`${base}/applications/${app.id}/send`, { headers })).status()).toBe(403)
   const paused = await call('/applications/automation/pause', 'PUT', { paused: true })
   expect(paused.paused).toBe(true)
-  await page.reload()
+  await page.goto('/')
   await expect(page.getByText('Python backend internship').first()).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
