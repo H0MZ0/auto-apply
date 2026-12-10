@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T21
+Current task: T22
 
-Next task: T22
+Next task: T23
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -28,6 +28,7 @@ Next task: T22
 - T18 Protect private data with owner authentication and add a live dashboard
 - T19 Add audited emergency pause and Telegram notifications
 - T20 Verify the MVP with a clean Compose and Chromium dry-run workflow
+- T21 Prepare OCI Compose deployment with Caddy HTTPS
 
 ## Architecture decisions
 
@@ -67,9 +68,11 @@ None identified in completed tasks.
 
 ## Deployment status
 
-Local Compose tested. OCI deployment has not started.
+Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T21 Production Compose and Caddy validated. Local TLS, secure cookies, and AMD64 and ARM64 base image manifests passed. No OCI resources were created.
 
 - T20 Thirty-two backend tests, Ruff, TypeScript, production images, Alembic, one Chromium workflow, and PostgreSQL and worker restart persistence passed. No email was sent.
 

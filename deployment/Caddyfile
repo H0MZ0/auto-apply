@@ -1,4 +1,7 @@
 {$SITE_ADDRESS::8080} {
+	@tls protocol https
+	header @tls Strict-Transport-Security "max-age=31536000"
+	encode zstd gzip
 	request_body {
 		max_size 2MB
 	}

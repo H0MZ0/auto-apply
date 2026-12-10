@@ -21,3 +21,17 @@ docker compose config --quiet
 ```
 
 For the full local dry-run check, install Chromium with `(cd frontend && npx playwright install chromium)` and run `./scripts/check-e2e.sh`. It creates and removes its own Compose stack and uses fresh synthetic data.
+
+## Deploy to Oracle Cloud
+
+1. On an Ubuntu OCI VM, install Docker Engine with the Compose plugin. Allow SSH only from your management network and inbound TCP 80 and 443 in the VM firewall and OCI Network Security Group. UDP 443 is optional for HTTP/3. Keep the PostgreSQL and FastAPI ports private. Point your DNS name to the instance. [Docker installation](https://docs.docker.com/engine/install/ubuntu/) · [OCI network security](https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/securityrules.htm)
+2. Clone the repository on the VM and prepare `.env` with mode `0600`. Set `APP_DOMAIN`, a new `POSTGRES_PASSWORD`, and your generated `OWNER_PASSWORD_HASH`. Set Gmail and Telegram values only when you are ready to connect them. The Gmail Web OAuth client must register `https://YOUR_DOMAIN/api/integrations/gmail/callback` and permit the owner mailbox.
+3. Run the configuration check, then deploy.
+
+   ```sh
+   ./scripts/deploy-oci.sh --check
+   ./scripts/deploy-oci.sh --deploy
+   curl --fail "https://YOUR_DOMAIN/api/ready"
+   ```
+
+Caddy requests and renews HTTPS certificates. The stack keeps the database and Caddy state in named volumes and bounds container resources and log sizes. Re-run the deployment script for updates after backing up the database. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)

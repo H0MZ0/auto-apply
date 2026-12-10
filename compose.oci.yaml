@@ -1,0 +1,63 @@
+x-rotation: &rotation
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    cpus: 1.5
+    mem_limit: 768m
+    logging: *rotation
+
+  migrate:
+    cpus: 1
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *rotation
+
+  backend:
+    environment:
+      APP_ORIGIN: https://${APP_DOMAIN:?Set APP_DOMAIN to the OCI DNS name}
+      OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:?Set OWNER_PASSWORD_HASH before deploying}
+      GMAIL_REDIRECT_URI: https://${APP_DOMAIN}/api/integrations/gmail/callback
+    init: true
+    cpus: 1.5
+    mem_limit: 768m
+    pids_limit: 160
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *rotation
+
+  worker:
+    environment:
+      GMAIL_REDIRECT_URI: https://${APP_DOMAIN}/api/integrations/gmail/callback
+    init: true
+    cpus: 1
+    mem_limit: 768m
+    pids_limit: 120
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 75s
+    logging: *rotation
+
+  web:
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${APP_DOMAIN:?Set APP_DOMAIN to the OCI DNS name}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    cpus: 0.75
+    mem_limit: 192m
+    pids_limit: 100
+    security_opt: [no-new-privileges:true]
+    logging: *rotation
+
+volumes:
+  caddy_data:
+  caddy_config:
