@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T11
+Current task: T12
 
-Next task: T12
+Next task: T13
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -18,6 +18,7 @@ Next task: T12
 - T08 Run discovery in a persistent scheduler worker
 - T09 Enforce free inference routing, budgets, caching and provider health
 - T10 Score verified skill fit and provide an eligibility review workflow
+- T11 Generate versioned searchable one-page CVs in English and French
 
 ## Architecture decisions
 
@@ -54,6 +55,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T11 Twenty-one backend tests passed. Production Compose generated and downloaded a one-page French PDF with extractable text. Host WeasyPrint reports a HarfBuzz subset deprecation warning; the image includes that library.
 
 - T10 Eighteen backend tests passed. Live Compose returned review status, recorded evidence, enabled eligible analysis and passed Alembic check.
 

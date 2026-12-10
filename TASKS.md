@@ -24,7 +24,7 @@ Complete tasks in order. Do not begin another task without instruction.
 
 - [x] T09: Implement interchangeable AI provider interface, usage budgets and caching.
 - [x] T10: Implement structured internship matching and scoring.
-- [ ] T11: Implement truthful ATS CV generation with searchable PDF output.
+- [x] T11: Implement truthful ATS CV generation with searchable PDF output.
 - [ ] T12: Implement application email and cover letter generation.
 
 ## Phase 4 — Applications

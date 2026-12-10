@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{ language }}">
+<meta charset="utf-8">
+<title>{{ name }}</title>
+<style>
+  @page { size: A4; margin: 15mm 17mm; }
+  body { font: 10pt "DejaVu Sans", sans-serif; color: #171717; line-height: 1.3; overflow-wrap: anywhere; }
+  h1 { font-size: 23pt; margin: 0 0 2mm; }
+  h2 { font-size: 11pt; margin: 4mm 0 1mm; border-bottom: 1px solid #aaa; }
+  p { margin: 1mm 0; }
+  article { break-inside: avoid; }
+</style>
+<body>
+  <h1>{{ name }}</h1>
+  {% if contact %}<p>{{ contact|join(' · ') }}</p>{% endif %}
+  {% for label, entries in sections %}
+    {% if entries %}
+      <h2>{{ label }}</h2>
+      {% for entry in entries %}
+        <article>
+          <p><strong>{{ entry.value }}</strong></p>
+          {% if entry.details %}<p>{{ entry.details }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+  {% if skills %}
+    <h2>{{ skills_label }}</h2>
+    <p>{{ skills|join(', ') }}</p>
+  {% endif %}
+</body>
+</html>
