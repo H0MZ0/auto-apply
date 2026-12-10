@@ -34,10 +34,18 @@ def duration_evidence(text: str, structured: int | None) -> tuple[str, int | Non
     quotes = []
     if structured:
         bounds.add((structured, structured))
-    for sentence in re.split(r"[.;!?\n]", text):
+    for sentence in re.split(r"(?<!\d)\.(?=\s|$)|[;!?\n]", text):
         if NON_DURATION.search(sentence):
             continue
         for match in MONTHS.finditer(sentence):
+            if not (
+                re.search(
+                    r"\b(?:internship|stage|duree|duration|commitment|placement|at least|up to|au moins)\b",
+                    sentence,
+                )
+                or sentence.strip(" .:") == match.group()
+            ):
+                continue
             low = int(match[1])
             high = int(match[2] or low)
             if not 1 <= low <= high <= 36:

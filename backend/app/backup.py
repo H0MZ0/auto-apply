@@ -1,8 +1,10 @@
 import argparse
 import os
 import re
+import shutil
 import subprocess
 from datetime import UTC, datetime
+from hashlib import file_digest
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -67,6 +69,32 @@ def scheduled_backup() -> None:
         directory = Path(os.getenv("BACKUP_DIRECTORY", "/backups"))
         keep = max(2, min(365, int(os.getenv("BACKUP_KEEP", "14"))))
         destination = backup(directory, recipient)
+        copy_dir = os.getenv("BACKUP_COPY_DIRECTORY")
+        if copy_dir:
+            target_dir = Path(copy_dir)
+            if not target_dir.is_dir() or target_dir.resolve() == directory.resolve():
+                raise ValueError("Configure a separate mounted backup copy directory")
+            with NamedTemporaryFile(dir=target_dir, delete=False) as out:
+                temp_copy = Path(out.name)
+            try:
+                shutil.copyfile(destination, temp_copy)
+                with destination.open("rb") as original, temp_copy.open("rb+") as copied:
+                    if (
+                        file_digest(original, "sha256").digest()
+                        != file_digest(copied, "sha256").digest()
+                    ):
+                        raise IOError("Encrypted copy checksum mismatch")
+                    os.fsync(copied.fileno())
+                temp_copy.replace(target_dir / destination.name)
+            finally:
+                temp_copy.unlink(missing_ok=True)
+            with Session(get_engine()) as session:
+                record(
+                    session,
+                    "backup_copy",
+                    "Encrypted archive copied to configured mount and checksum verified",
+                )
+                session.commit()
         for outdated in sorted(directory.glob("internship-*.dump.age"), reverse=True)[keep:]:
             if outdated != destination:
                 outdated.unlink()

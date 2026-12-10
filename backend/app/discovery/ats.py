@@ -1,5 +1,6 @@
 import json
 import re
+from contextlib import contextmanager
 from contextvars import ContextVar
 from html import unescape
 from time import monotonic, sleep
@@ -12,6 +13,23 @@ from app.discovery.eligibility import INTERNSHIP, fold
 from app.discovery.schema import Internship, SourceAdapter, SourceSpec
 
 scan_deadline = ContextVar("scan_deadline", default=None)
+
+
+invalid_rows = ContextVar("invalid_rows", default=0)
+
+
+@contextmanager
+def isolate_row():
+    try:
+        yield
+    except (ValueError, TypeError, KeyError, AttributeError):
+        invalid_rows.set(invalid_rows.get() + 1)
+
+
+def rows(payload):
+    if not isinstance(payload, list):
+        raise ValueError("Expected a board posting list")
+    return payload
 
 
 def fetch_json(client: httpx.Client, url: str, params: dict[str, str | int]) -> Any:
@@ -63,17 +81,20 @@ class GreenhouseAdapter:
             f"https://boards-api.greenhouse.io/v1/boards/{source.key}/jobs",
             {"content": "true"},
         )
-        return [
-            Internship(
-                source=source,
-                external_id=str(job["id"]),
-                url=job["absolute_url"],
-                title=job["title"],
-                description=html_text(job.get("content") or "")[:40_000],
-                location=((job.get("location") or {}).get("name") or "")[:300] or None,
-            )
-            for job in payload["jobs"]
-        ]
+        jobs = []
+        for job in rows(payload["jobs"]):
+            with isolate_row():
+                jobs.append(
+                    Internship(
+                        source=source,
+                        external_id=str(job["id"]),
+                        url=job["absolute_url"],
+                        title=job["title"],
+                        description=html_text(job.get("content") or "")[:40_000],
+                        location=((job.get("location") or {}).get("name") or "")[:300] or None,
+                    )
+                )
+        return jobs
 
 
 class LeverAdapter:
@@ -89,7 +110,9 @@ class LeverAdapter:
             )
             if not isinstance(page, list):
                 raise ValueError("Lever response must contain a posting list")
-            jobs.extend(self._normalize(source, job) for job in page)
+            for job in page:
+                with isolate_row():
+                    jobs.append(self._normalize(source, job))
             if len(page) < page_size:
                 return jobs
         raise ValueError("Lever board exceeded the supported pagination limit")
@@ -134,10 +157,11 @@ class SmartRecruitersAdapter:
                 if source.kind == "smartrecruiters_ma":
                     params["country"] = "ma"
                 payload = fetch_json(client, endpoint, params)
-                for row in payload["content"]:
-                    internship = (row.get("typeOfEmployment") or {}).get("id") == "intern"
-                    if internship or INTERNSHIP.search(fold(row["name"])):
-                        summaries[row["id"]] = row
+                for row in rows(payload["content"]):
+                    with isolate_row():
+                        internship = (row.get("typeOfEmployment") or {}).get("id") == "intern"
+                        if internship or INTERNSHIP.search(fold(row["name"])):
+                            summaries[row["id"]] = row
                 if offset + 100 >= payload["totalFound"]:
                     break
             else:
@@ -147,45 +171,49 @@ class SmartRecruitersAdapter:
         jobs = []
         for key, summary in summaries.items():
             if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", key):
-                raise ValueError("Invalid SmartRecruiters posting identifier")
+                invalid_rows.set(invalid_rows.get() + 1)
+                continue
             sleep(0.2)
             detail = fetch_json(client, f"{endpoint}/{key}", {})
-            if detail.get("active") is False:
-                continue
-            sections = (detail.get("jobAd") or {}).get("sections") or {}
-            content = "\n".join(
-                html_text((sections.get(name) or {}).get("text") or "")
-                for name in (
-                    "jobDescription",
-                    "qualifications",
-                    "additionalInformation",
+            with isolate_row():
+                if detail.get("active") is False:
+                    continue
+                sections = (detail.get("jobAd") or {}).get("sections") or {}
+                content = "\n".join(
+                    html_text((sections.get(name) or {}).get("text") or "")
+                    for name in (
+                        "jobDescription",
+                        "qualifications",
+                        "additionalInformation",
+                    )
                 )
-            )
-            place = detail.get("location") or summary.get("location") or {}
-            workplace = (
-                "remote"
-                if place.get("remote") is True
-                else (
-                    "hybrid"
-                    if place.get("hybrid") is True
-                    else "onsite"
-                    if place.get("remote") is False and place.get("hybrid") is False
-                    else None
+                place = detail.get("location") or summary.get("location") or {}
+                workplace = (
+                    "remote"
+                    if place.get("remote") is True
+                    else (
+                        "hybrid"
+                        if place.get("hybrid") is True
+                        else "onsite"
+                        if place.get("remote") is False and place.get("hybrid") is False
+                        else None
+                    )
                 )
-            )
-            jobs.append(
-                Internship(
-                    source=source,
-                    external_id=key,
-                    url=detail["postingUrl"],
-                    title=detail["name"],
-                    description=content[:40_000],
-                    location=place.get("city") or None,
-                    workplace=workplace,
-                    published_at=detail.get("releasedDate"),
-                    evidence={"listing_country": place["country"]} if place.get("country") else {},
+                jobs.append(
+                    Internship(
+                        source=source,
+                        external_id=key,
+                        url=detail["postingUrl"],
+                        title=detail["name"],
+                        description=content[:40_000],
+                        location=place.get("city") or None,
+                        workplace=workplace,
+                        published_at=detail.get("releasedDate"),
+                        evidence={"listing_country": place["country"]}
+                        if place.get("country")
+                        else {},
+                    )
                 )
-            )
         return jobs
 
 
@@ -196,25 +224,29 @@ class AshbyAdapter:
             f"https://api.ashbyhq.com/posting-api/job-board/{source.key}",
             {},
         )
-        return [
-            Internship(
-                source=source,
-                external_id=job["id"],
-                url=job["jobUrl"],
-                title=job["title"],
-                description=(job.get("descriptionPlain") or "")[:40_000],
-                location=(job.get("location") or "")[:300] or None,
-                workplace={"Remote": "remote", "Hybrid": "hybrid", "OnSite": "onsite"}.get(
-                    job.get("workplaceType")
-                ),
-                published_at=job.get("publishedAt"),
-                evidence={"employment_type": job["employmentType"]}
-                if job.get("employmentType")
-                else {},
-            )
-            for job in payload["jobs"]
-            if job.get("isListed") is not False
-        ]
+        jobs = []
+        for job in rows(payload["jobs"]):
+            with isolate_row():
+                if job.get("isListed") is False:
+                    continue
+                jobs.append(
+                    Internship(
+                        source=source,
+                        external_id=job["id"],
+                        url=job["jobUrl"],
+                        title=job["title"],
+                        description=(job.get("descriptionPlain") or "")[:40_000],
+                        location=(job.get("location") or "")[:300] or None,
+                        workplace={"Remote": "remote", "Hybrid": "hybrid", "OnSite": "onsite"}.get(
+                            job.get("workplaceType")
+                        ),
+                        published_at=job.get("publishedAt"),
+                        evidence={"employment_type": job["employmentType"]}
+                        if job.get("employmentType")
+                        else {},
+                    )
+                )
+        return jobs
 
 
 ATS_ADAPTERS: dict[str, SourceAdapter] = {

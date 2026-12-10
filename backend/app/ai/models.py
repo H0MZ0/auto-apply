@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, DateTime, String
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -36,3 +36,14 @@ class AIClaim(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     owner: Mapped[str] = mapped_column(String(32))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ListingAnalysis(Base):
+    __tablename__ = "listing_analyses"
+    posting_id: Mapped[int] = mapped_column(ForeignKey("postings.id"), primary_key=True)
+    source_revision: Mapped[str] = mapped_column(String(64))
+    profile_revision: Mapped[int]
+    material_version: Mapped[int]
+    context_key: Mapped[str] = mapped_column(String(64))
+    response: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

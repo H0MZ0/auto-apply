@@ -24,8 +24,12 @@ def resolve_destination(description: str, domain: str | None) -> tuple[str | Non
         address = match.group().lower()
         if not INSTRUCTION.search(fold(context)) or NEGATION.search(fold(context)):
             continue
+        end = re.search(r"(?:\n|[.!?]\s|$)", description[match.end() :])
+        instruction = description[start + 1 : match.end() + end.start()]
+        if len({other.lower() for other in ADDRESS.findall(instruction)}) != 1:
+            return None, "Multiple published addresses in one instruction. Confirm the recipient."
         local, host = address.split("@")
-        if host != domain or re.search(r"no[._-]?reply|notification|donotreply", local):
+        if host != domain.casefold() or re.search(r"no[._-]?reply|notification|donotreply", local):
             return (
                 None,
                 "Recruitment address is a third-party or notification mailbox. Verify the employer destination.",
@@ -34,7 +38,7 @@ def resolve_destination(description: str, domain: str | None) -> tuple[str | Non
             TypeAdapter(EmailStr).validate_python(address)
         except ValidationError:
             continue
-        addresses[address] = context.strip() + match.group()
+        addresses[address] = (context + match.group()).strip()
     if len(addresses) != 1:
         return (
             None,

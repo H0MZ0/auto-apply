@@ -1,15 +1,18 @@
-from datetime import datetime
+from datetime import UTC, datetime
+from time import monotonic
+from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.discovery.ats import ATS_ADAPTERS, invalid_rows, scan_deadline
 from app.discovery.email_import import EmailImport, parse_recruitment_email
 from app.discovery.models import CompanySource
 from app.discovery.schema import BoardKey, BoardKind, SourceSpec
-from app.discovery.service import save_postings, scan_source
+from app.discovery.service import DISCOVERY_COOLDOWN, save_postings, scan_source
 from app.profile import Database
 
 router = APIRouter(prefix="/api", tags=["discovery"])
@@ -53,6 +56,73 @@ def save_source(value: CompanyBoard, session: Database) -> CompanyBoard:
     )
     session.commit()
     return value
+
+
+@router.post("/sources/import")
+def import_registry(
+    values: Annotated[list[CompanyBoard], Field(min_length=1, max_length=200)], session: Database
+) -> dict:
+    # Existing approvals and verified domains are owned by the operator. Imports are proposals.
+    inserted = 0
+    for value in values:
+        added = session.scalar(
+            insert(CompanySource)
+            .values(
+                **{
+                    **value.model_dump(),
+                    "enabled": False,
+                    "official_domain": None,
+                }
+            )
+            .on_conflict_do_nothing()
+            .returning(CompanySource.key)
+        )
+        inserted += added is not None
+    session.commit()
+    return {"added": inserted}
+
+
+@router.post("/sources/{kind}/{key}/preview")
+def preview_board(kind: BoardKind, key: BoardKey, session: Database) -> dict:
+    now = datetime.now(UTC)
+    company = session.scalar(
+        update(CompanySource)
+        .where(
+            CompanySource.kind == kind,
+            CompanySource.key == key,
+            ~CompanySource.enabled,
+            or_(
+                CompanySource.last_attempt_at.is_(None),
+                CompanySource.last_attempt_at <= now - DISCOVERY_COOLDOWN,
+            ),
+        )
+        .values(last_attempt_at=now)
+        .returning(CompanySource.company)
+    )
+    session.commit()
+    if company is None:
+        raise HTTPException(
+            409, "Preview requires a saved disabled board outside its scan cooldown"
+        )
+    marker = scan_deadline.set(monotonic() + 120)
+    skipped = invalid_rows.set(0)
+    try:
+        with httpx.Client(timeout=20, trust_env=False) as client:
+            items = ATS_ADAPTERS[kind].discover(
+                SourceSpec(kind=kind, key=key, company=company), client
+            )
+        return {
+            "found": len(items),
+            "skipped": invalid_rows.get(),
+            "items": [{"title": i.title, "url": str(i.url)} for i in items[:8]],
+        }
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise HTTPException(
+            502, "Preview failed. Check the official board identifier and provider availability."
+        ) from exc
+    finally:
+        invalid_rows.reset(skipped)
+        scan_deadline.reset(marker)
 
 
 @router.post("/sources/{kind}/{key}/scan")

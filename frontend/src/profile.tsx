@@ -15,6 +15,8 @@ type Profile = {
   revision: number
   facts: Fact[]
   preferences: {
+    blacklist: string[]
+    salary_preference: string
     paid_only: boolean
     minimum_months: number
     preferred_max_months: number
@@ -28,6 +30,7 @@ const kinds: Fact['kind'][] = ['name', 'given_name', 'family_name', 'email', 'ph
 
 function ProfileForm({ initial }: { initial: Profile }) {
   const [profile, setProfile] = useState(initial)
+  const [blacklist, setBlacklist] = useState(initial.preferences.blacklist.join(", "))
   const [cities, setCities] = useState(initial.preferences.onsite_cities.join(', '))
   const [ids, setIds] = useState(() => initial.facts.map(() => crypto.randomUUID()))
   const mutation = useMutation()
@@ -41,7 +44,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
     event.preventDefault()
     void mutation.run(async () => {
       const saved = await api<Profile>('/profile', 'PUT', { ...profile, preferences: {
-        ...profile.preferences, onsite_cities: cities.split(',').map((city) => city.trim()).filter(Boolean),
+        ...profile.preferences, blacklist: blacklist.split(",").map(x => x.trim()).filter(Boolean), onsite_cities: cities.split(',').map((city) => city.trim()).filter(Boolean),
       } })
       setProfile(saved)
     }, 'Profile saved.')
@@ -54,6 +57,21 @@ function ProfileForm({ initial }: { initial: Profile }) {
           setProfile({ ...profile, facts: [...profile.facts, { kind: 'skill', value: '', details: '', verified: false }] })
         }}><Plus aria-hidden /> Add fact</Button>
       </div>
+      <p className="text-sm text-muted-ink">{['name','email','skill'].filter(kind => !profile.facts.some(f => f.verified && f.kind===kind)).map(kind => 'Verify '+kind).join(' · ') || 'Core candidate details verified'}</p>
+      <label className="field-label">Import original CV (PDF, up to 1 MB)<input className="field" type="file" accept="application/pdf" onChange={event => {
+        const file = event.target.files?.[0]
+        if (!file) return
+        void mutation.run(async () => {
+          if(file.size > 1_000_000) throw new Error('Choose a PDF under 1 MB.')
+          const bytes = new Uint8Array(await file.arrayBuffer())
+          let raw = ''
+          for(const byte of bytes) raw += String.fromCharCode(byte)
+          const result = await api<{proposals:Fact[]}>('/documents/original','POST',{pdf_base64:btoa(raw)})
+          const added = result.proposals.filter(p => !profile.facts.some(f => f.kind===p.kind && (f.kind==='email' || f.value.toLowerCase()===p.value.toLowerCase())))
+          setProfile(cur => ({...cur, facts:[...cur.facts,...added]}))
+          setIds(cur => [...cur,...added.map(() => crypto.randomUUID())])
+        }, 'Original saved. Review the proposed facts and save your profile.')
+      }} /></label>
       {profile.facts.length === 0 && <p className="empty">Add the facts you want to use in matching and documents.</p>}
       {profile.facts.map((fact, index) => <fieldset className="grid gap-3 rounded-lg border border-edge p-3 sm:grid-cols-[9rem_1fr_auto]" key={ids[index]}>
         <legend className="sr-only">Fact {index + 1}</legend>
@@ -83,6 +101,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
         <label className="field-label">Residence country code<input className="field" required pattern="[A-Z]{2}" value={profile.preferences.country}
           onChange={(event) => preference('country', event.target.value.toUpperCase())} /></label>
       </div>
+      <label className="field-label">Company blacklist (comma separated)<input className="field" value={blacklist} onChange={e => setBlacklist(e.target.value)} /></label>
+      <label className="field-label">Compensation preference (owner note)<input className="field" value={profile.preferences.salary_preference} onChange={e => preference('salary_preference', e.target.value)} /></label>
       <label className="field-label">On-site and hybrid cities<input className="field" value={cities} onChange={(event) => setCities(event.target.value)} /></label>
       <div className="flex flex-wrap gap-5 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={profile.preferences.paid_only} onChange={(event) => preference('paid_only', event.target.checked)} /> Paid only</label>

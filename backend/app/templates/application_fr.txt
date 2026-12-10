@@ -7,7 +7,7 @@ Ma formation comprend {{ education }}.
 {% if skills %}
 Parmi mes compétences pertinentes pour ce poste figurent {{ skills|join(', ') }}.
 {% endif %}
-{% if project and cover %}
+{% if project %}
 Parmi mes projets figure {{ project.value }}{% if project.details %}. {{ project.details }}{% endif %}.
 {% endif %}
 {% if availability %}

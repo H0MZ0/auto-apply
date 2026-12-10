@@ -20,7 +20,11 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
       setSession(false)
     }
     const data: { detail?: unknown } = await response.json().catch(() => ({}))
-    throw new ApiError(response.status, typeof data.detail === 'string' ? data.detail : 'Request failed')
+    const fields = Array.isArray(data.detail) ? data.detail.map(err => {
+      const path = Array.isArray(err.loc) ? err.loc.filter((p: unknown) => p !== 'body').join('.') : ''
+      return typeof err.msg === 'string' ? [path, err.msg].filter(Boolean).join(' · ') : ''
+    }).filter(Boolean).slice(0, 5).join(' / ') : ''
+    throw new ApiError(response.status, typeof data.detail === 'string' ? data.detail : fields || `Request failed (HTTP ${response.status})`)
   }
   if (method !== 'GET' && version === currentSessionVersion()) {
     void queries.invalidateQueries({ ...resources, refetchType: 'none' })

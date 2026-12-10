@@ -11,6 +11,8 @@ export type Job = {
   workplace: Workplace | null
   eligible_countries: string[] | null
   paid: boolean | null
+  duration_min: number | null
+  duration_max: number | null
   duration_months: number | null
   evidence: Record<string, string>
 }
@@ -24,6 +26,7 @@ export type Verification = {
   eligible_countries: string[] | null
 }
 export type Listing = {
+  observations?: {field:string;value:unknown;method:string;source_url:string;observed_at:string;evidence:string|null;conflict:boolean}[]
   source_revision: string
   id: number
   job: Job
@@ -34,11 +37,15 @@ export type Listing = {
     matching_skills: string[]
     missing_skills: string[]
     reasons: string[]
-    analysis: { summary: string; risks: string[] } | null
+    analysis: { summary: string; risks: string[]; requirements: {kind:string; quote:string}[] } | null
   }
   verification: Verification | null
 }
 export type Application = {
+  gmail_thread_id: string | null
+  manual_only: boolean
+  queue_reason: string | null
+  destination_quote: string | null
   id: number
   posting_id: number | null
   url: string
@@ -53,10 +60,11 @@ export type Application = {
   recipient_evidence: string | null
 }
 export type DocumentVersion = {
+  stale: boolean
   id: number
   posting_id: number | null
   profile_revision: number
-  kind: 'cv' | 'email' | 'cover_letter'
+  kind: 'cv' | 'email' | 'cover_letter' | 'original_cv'
   language: Language
   content_type: string
   created_at: string

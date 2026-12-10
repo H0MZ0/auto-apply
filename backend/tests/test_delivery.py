@@ -52,3 +52,25 @@ def test_gmail_send_requires_matching_sent_evidence():
     with httpx.Client(transport=httpx.MockTransport(simulate_gmail)) as client:
         assert send_and_verify(client, "fixture", message) == ("msg1", "thread1")
     assert methods == ["POST", "GET"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Send your CV to no-reply@example.org.",
+        "Do not send your CV to careers@example.org.",
+        "Send your CV to jobs@example.org or careers@example.org.",
+        "Send your CV to careers@thirdparty.example.",
+    ],
+)
+def test_resolver_requires_one_published_employer_destination(text):
+    from app.applications.destination import resolve_destination
+
+    assert resolve_destination(text, "example.org")[0] is None
+
+
+def test_destination_keeps_source_quote():
+    from app.applications.destination import resolve_destination
+
+    quote = "Envoyez votre candidature à stages@example.org"
+    assert resolve_destination(quote + ".", "example.org") == ("stages@example.org", quote)

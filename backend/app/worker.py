@@ -6,6 +6,7 @@ from threading import Event
 from zoneinfo import ZoneInfo
 
 import httpx
+from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MISSED
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.discovery.service import enabled_sources, scan_source
-from app.operations import WorkerHeartbeat, record
+from app.operations import JobHealth, WorkerHeartbeat, record
 
 logger = logging.getLogger(__name__)
 SCHEDULER_LOCK = 607_014_275
@@ -75,7 +76,13 @@ def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
 
 def configure_periodic(scheduler: BackgroundScheduler) -> None:
     intervals = (
-        ("preparation", "app.applications.preparation:prepare_recent", "PREPARATION_INTERVAL_MINUTES", 5),
+        ("feeds", "app.discovery.leads:poll_feeds", "FEED_INTERVAL_MINUTES", 360),
+        (
+            "preparation",
+            "app.applications.preparation:prepare_recent",
+            "PREPARATION_INTERVAL_MINUTES",
+            5,
+        ),
         (
             "applications",
             "app.applications.delivery:process_applications",
@@ -108,6 +115,30 @@ def configure_periodic(scheduler: BackgroundScheduler) -> None:
         )
 
 
+def record_job_health(event) -> None:
+    state = {EVENT_JOB_ERROR: "failed", EVENT_JOB_EXECUTED: "ran", EVENT_JOB_MISSED: "missed"}[
+        event.code
+    ]
+    now = datetime.now(UTC)
+    values = {"status": state, "finished_at": now}
+    if state == "ran":
+        values["last_success_at"] = now
+    with Session(get_engine()) as session:
+        session.execute(
+            insert(JobHealth)
+            .values(name=event.job_id, **values)
+            .on_conflict_do_update(index_elements=[JobHealth.name], set_=values)
+        )
+        if state != "ran":
+            record(
+                session,
+                "scheduler",
+                f"{event.job_id} {state}. Check the worker and integration status.",
+                level="error",
+            )
+        session.commit()
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -126,6 +157,9 @@ def main() -> None:
         scheduler = BackgroundScheduler(
             jobstores={"default": SQLAlchemyJobStore(engine=engine)},
             timezone=ZoneInfo(os.getenv("TZ", "Africa/Casablanca")),
+        )
+        scheduler.add_listener(
+            record_job_health, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED
         )
         scheduler.start(paused=True)
         try:

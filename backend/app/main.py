@@ -6,6 +6,7 @@ from app.applications.forms import router as forms_router
 from app.auth import owner_middleware
 from app.auth import router as auth_router
 from app.db import get_engine
+from app.discovery.leads import router as leads_router
 from app.discovery.matching import router as matching_router
 from app.discovery.router import router as discovery_router
 from app.documents import router as documents_router
@@ -21,6 +22,7 @@ app.middleware("http")(owner_middleware)
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(discovery_router)
+app.include_router(leads_router)
 app.include_router(matching_router)
 app.include_router(documents_router)
 app.include_router(forms_router)

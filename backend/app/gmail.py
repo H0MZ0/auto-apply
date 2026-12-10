@@ -282,3 +282,18 @@ def disconnect(session: Database) -> dict[str, bool]:
     session.execute(delete(OAuthState))
     session.commit()
     return {"connected": False}
+
+
+@router.post("/check")
+def check_grant(session: Database) -> dict:
+    try:
+        token = access_token(session)
+        with client() as http:
+            owner = api_get(http, token, "profile")["emailAddress"]
+        if owner.casefold() != GmailConfig.load().owner_email:
+            raise GmailUnavailable("Wrong mailbox")
+    except (KeyError, GmailUnavailable, httpx.HTTPError, ValueError, TypeError) as exc:
+        raise HTTPException(
+            503, "Check server OAuth configuration and reconnect the owner mailbox."
+        ) from exc
+    return {"verified": True}

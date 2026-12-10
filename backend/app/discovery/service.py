@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.discovery.ats import ATS_ADAPTERS, scan_deadline
+from app.discovery.ats import ATS_ADAPTERS, invalid_rows, scan_deadline
 from app.discovery.eligibility import canonical_url, internship_candidate
 from app.discovery.models import CompanySource, Posting
 from app.discovery.revisions import material_digest
@@ -80,6 +80,7 @@ def scan_source(session: Session, kind: str, key: str) -> int | None:
     from app.profile import read_profile
 
     marker = scan_deadline.set(monotonic() + 120)
+    invalid_marker = invalid_rows.set(0)
     try:
         with httpx.Client(
             timeout=20, trust_env=False, headers={"User-Agent": "InternshipHunter/0.2"}
@@ -92,23 +93,27 @@ def scan_source(session: Session, kind: str, key: str) -> int | None:
             for job in candidates
         )
         ids = save_postings(session, jobs, commit=False)
-        session.execute(
-            update(Posting)
-            .where(
-                Posting.source_kind == kind,
-                Posting.source_key == key,
-                Posting.last_seen_at < now,
-                Posting.active.is_(True),
+        skipped = invalid_rows.get()
+        if not skipped:
+            session.execute(
+                update(Posting)
+                .where(
+                    Posting.source_kind == kind,
+                    Posting.source_key == key,
+                    Posting.last_seen_at < now,
+                    Posting.active.is_(True),
+                )
+                .values(active=False)
             )
-            .values(active=False)
-        )
         session.execute(
             update(CompanySource)
             .where(CompanySource.kind == kind, CompanySource.key == key)
             .values(
-                last_success_at=datetime.now(UTC),
-                last_error=None,
-                failure_streak=0,
+                last_success_at=CompanySource.last_success_at if skipped else datetime.now(UTC),
+                last_error=f"Skipped {skipped} malformed rows. Earlier postings retained."
+                if skipped
+                else None,
+                failure_streak=CompanySource.failure_streak + 1 if skipped else 0,
                 observed_count=len(ids),
                 intern_count=len(candidates),
                 qualified_count=qualified,
@@ -134,6 +139,7 @@ def scan_source(session: Session, kind: str, key: str) -> int | None:
         raise ValueError("Scan incomplete; previous postings retained.") from exc
     finally:
         scan_deadline.reset(marker)
+        invalid_rows.reset(invalid_marker)
     return len(ids)
 
 

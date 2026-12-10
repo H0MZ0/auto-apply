@@ -196,6 +196,7 @@ export function ListingPage({ id }: { id: string }) {
       </div>
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
         <span className="pill"><Globe2 className="size-3" aria-hidden /> {job.workplace ?? 'Workplace unverified'}{job.location ? ` · ${job.location}` : ''}</span>
+        {!job.duration_months && (job.duration_min || job.duration_max) && <span className="pill">{job.duration_min ?? '?'}–{job.duration_max ?? '?'} months</span>}
         {job.duration_months && <span className="pill">{job.duration_months} months</span>}
         {job.paid !== null && <span className="pill">{job.paid ? 'Paid' : 'Unpaid'}</span>}
       </div>
@@ -214,11 +215,15 @@ export function ListingPage({ id }: { id: string }) {
         {!!match.reasons.length && <ul className="list-disc space-y-1 pl-4 text-sm text-muted-ink">{match.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
         <div><h3 className="text-sm font-semibold">Matching skills</h3><p className="mt-1 text-sm text-muted-ink">{match.matching_skills.join(', ') || 'No matching verified skills found.'}</p></div>
         <div><h3 className="text-sm font-semibold">Missing skills</h3><p className="mt-1 text-sm text-muted-ink">{match.missing_skills.join(', ') || 'No missing skills identified.'}</p></div>
-        {match.analysis && <div className="space-y-2 text-sm"><p>{match.analysis.summary}</p>
+        {!!listing.observations?.length && <details className="text-sm"><summary>Source and owner evidence</summary><ul className="space-y-2 mt-2">{listing.observations.map((o,index) => (
+        <li key={index}><strong>{o.field}</strong> · {String(o.value)} · {o.method} · {new Date(o.observed_at).toLocaleDateString()}
+          {o.conflict && ' · Review conflict'} {o.evidence && <q>{o.evidence}</q>} <a href={o.source_url} className="underline" target="_blank" rel="noreferrer">Source</a></li>))}</ul></details>}
+      {match.analysis && <div className="space-y-2 text-sm"><p>{match.analysis.summary}</p>
+          {match.analysis.requirements.map((r, index) => <blockquote key={index}>{r.kind} · “{r.quote}”</blockquote>)}
           <ul className="list-disc pl-4 text-muted-ink">{match.analysis.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div>}
         <Button variant="outline" disabled={busy || match.status !== 'eligible'} onClick={() => act('analyze')}><ScanSearch aria-hidden /> Analyze</Button>
       </section>
-      <VerifyForm listing={listing} onSave={setUpdated} />
+      <VerifyForm key={listing.source_revision} listing={listing} onSave={setUpdated} />
     </div>
     <section className="panel"><h2 className="section-title">Listing description</h2>
       <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{job.description || 'The source did not publish a description.'}</p>

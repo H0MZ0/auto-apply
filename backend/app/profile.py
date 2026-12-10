@@ -54,7 +54,24 @@ class Fact(ProfileModel):
     verified: bool = False
 
 
+class MatchWeights(ProfileModel):
+    role: int = Field(default=25, ge=0, le=100)
+    required_skills: int = Field(default=30, ge=0, le=100)
+    projects: int = Field(default=20, ge=0, le=100)
+    qualifications: int = Field(default=15, ge=0, le=100)
+    preferred_skills: int = Field(default=10, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def sum_to_hundred(self):
+        if sum(self.model_dump().values()) != 100:
+            raise ValueError("Match weights must total 100")
+        return self
+
+
 class Preferences(ProfileModel):
+    weights: MatchWeights = Field(default_factory=MatchWeights)
+    blacklist: list[ShortText] = Field(default_factory=list, max_length=200)
+    salary_preference: str = Field(default="", max_length=160)
     paid_only: bool = True
     minimum_months: int = Field(default=4, ge=1, le=24)
     preferred_max_months: int = Field(default=6, ge=1, le=24)

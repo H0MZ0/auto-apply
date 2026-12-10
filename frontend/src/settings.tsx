@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Loading } from './components/loading'
 import { Bot, Database, Mail, PauseCircle, Play, Plus, RefreshCw } from 'lucide-react'
@@ -32,7 +32,9 @@ type AI = {
 const providerNames: Record<string, string> = { openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
 
 export function SourcesPage() {
+  const [preview, setPreview] = useState<{found:number;skipped:number;items:{title:string;url:string}[];company:string} | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const leads = useResource<{key:string;origin:string;title:string;url:string;detail:string;board:string|null}[]>('/leads')
   const sources = useResource<Source[]>('/sources')
   const change = useMutation()
   return <div className="space-y-4">
@@ -49,12 +51,18 @@ export function SourcesPage() {
             formRef.current?.scrollIntoView({block:'center'})
           }}>Review board</Button></div>)}
     </section>
+    {leads.error && <p role="alert" className="notice-error">{leads.error}</p>}
+    {!!leads.data?.length && <section className="panel space-y-3"><h2 className="section-title">Discovery suggestions</h2>
+      {leads.data.map(lead => <article key={lead.key}><a className="underline" href={lead.url} rel="noreferrer" target="_blank">{lead.title} · {lead.origin}</a>
+        <p className="text-sm">{lead.detail}</p>{lead.board && <p className="text-xs">Board reference: {lead.board}</p>}
+        <Button variant="ghost" disabled={change.busy} onClick={() => change.run(async () => { await api(`/leads/${lead.key}/dismiss`, 'POST'); leads.reload() }, 'Suggestion dismissed.')}>Dismiss</Button></article>)}
+    </section>}
     <form ref={formRef} className="panel space-y-4" onSubmit={(event) => {
       event.preventDefault()
       const form = event.currentTarget
       const values = new FormData(form)
       void change.run(async () => {
-        await api('/sources', 'PUT', { kind: values.get('kind'), key: values.get('key'), company: values.get('company'), official_domain: values.get('domain') || null, enabled: true })
+        await api('/sources', 'PUT', { kind: values.get('kind'), key: values.get('key'), company: values.get('company'), official_domain: values.get('domain') || null, enabled: values.get('enable') === 'on' })
         form.reset()
         sources.reload()
       }, 'Source saved.')
@@ -68,8 +76,31 @@ export function SourcesPage() {
         <label className="field-label">Company name<input className="field" name="company" maxLength={300} required /></label>
       </div>
       <label className="field-label">Verified employer email domain (optional)<input name="domain" className="field" placeholder="employer.example" /></label>
+      <label className="field-label"><input name="enable" type="checkbox" /> Enable scheduled scans now</label>
       <Button disabled={change.busy}><Plus aria-hidden /> Add board</Button>
     </form>
+    <section className="panel space-y-3"><h2 className="section-title">Source registry</h2>
+      <Button variant="outline" disabled={!sources.data?.length} onClick={() => {
+        const registry = sources.data?.map(({kind,key,company,enabled,official_domain}) => ({kind,key,company,enabled,official_domain}))
+        const url = URL.createObjectURL(new Blob([JSON.stringify(registry,null,2)], {type:'application/json'}))
+        const download = document.createElement('a')
+        download.href=url
+        download.download='internship-sources.json'
+        download.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }}>Export registry</Button>
+      <label className="field-label">Import boards for review (JSON)<input type="file" accept="application/json,.json" disabled={change.busy} onChange={event => {
+        const file=event.target.files?.[0]
+        event.target.value=''
+        if(file) void change.run(async () => {
+          if(file.size > 200000) throw new Error('Choose a registry smaller than 200 KB.')
+          await api('/sources/import','POST',JSON.parse(await file.text()))
+          sources.reload()
+        }, 'New boards imported disabled. Verify their employer domains before enabling them.')
+      }} /></label>
+    </section>
+    {preview && <section className="panel" aria-live="polite"><h2 className="section-title">{preview.company} preview</h2><p>{preview.found} listings · {preview.skipped} malformed rows</p>
+      <ul>{preview.items.map(item => <li key={item.url}><a className="underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></li>)}</ul></section>}
     {change.error && <p className="notice-error" role="alert">{change.error}</p>}
     {change.notice && <p className="text-sm text-muted-ink" role="status">{change.notice}</p>}
     <section className="panel">
@@ -84,6 +115,10 @@ export function SourcesPage() {
           <p className="text-xs text-muted-ink">{source.last_success_at ? `Last complete scan ${localDate(source.last_success_at)} · ${source.observed_count} postings · ${source.intern_count} internships · ${source.qualified_count} eligible before owner reviews` : 'No successful scan yet'}</p>
           {source.last_error && <p className="text-sm" role="alert">{source.last_error} ({source.failure_streak} consecutive failures)</p>}</div>
         <div className="flex gap-2">
+          {!source.enabled && <Button variant="outline" disabled={change.busy} onClick={() => change.run(async () => {
+            const result=await api<{found:number;skipped:number;items:{title:string;url:string}[]}>(`/sources/${source.kind}/${source.key}/preview`, 'POST')
+            setPreview({...result, company: source.company})
+          }, 'Preview completed.')}>Preview board</Button>}
           <Button variant="outline" disabled={change.busy || !source.enabled} onClick={() => change.run(async () => {
             await api(`/sources/${source.kind}/${source.key}/scan`, 'POST')
             sources.reload()
@@ -169,7 +204,7 @@ export function AutomationPage() {
 export function SettingsPage() {
   const gmail = useResource<{ configured: boolean; connected: boolean }>('/integrations/gmail')
   const telegram = useResource<{ configured: boolean; last_sent_at: string | null }>('/system/telegram')
-  const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null }>('/system/status')
+  const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null; backup_overdue:boolean; offhost_copy_at:string|null; jobs:{name:string;status:string;finished_at:string}[] }>('/system/status')
   const action = useMutation()
   const [query] = useSearchParams()
   const callback = query.get('gmail')
@@ -186,6 +221,9 @@ export function SettingsPage() {
         if (new URL(url).origin !== 'https://accounts.google.com') throw new Error('Unexpected Google authorization URL')
         window.location.assign(url)
       })}>{gmail.data.connected ? 'Reconnect Gmail' : 'Connect Gmail'}</Button>}
+      {gmail.data?.connected && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+        await api('/integrations/gmail/check','POST')
+      }, 'Google confirmed access to the configured owner mailbox.')}>Verify mailbox access</Button>}
       {gmail.data?.connected && <Button variant="ghost" disabled={action.busy} onClick={() => action.run(async () => {
         await api('/integrations/gmail/disconnect', 'POST')
         gmail.reload()
@@ -202,6 +240,9 @@ export function SettingsPage() {
       {system.data && <div className="space-y-3 text-sm">
         <p>Worker <span className={`pill ml-1 ${system.data.worker_healthy ? 'pill-green' : 'pill-amber'}`}>{system.data.worker_healthy ? 'Online' : 'Heartbeat unavailable'}</span></p>
         <p>{system.data.last_backup_at ? `Last encrypted backup ${localDate(system.data.last_backup_at)}` : 'No successful backup recorded.'}</p>
+        {system.data.backup_overdue && <p className="notice-error">Encrypted backup overdue or missing.</p>}
+        <p>{system.data.offhost_copy_at ? `Backup copy verified on configured mount · ${localDate(system.data.offhost_copy_at)}` : 'No verified off-host backup copy recorded.'}</p>
+        <ul>{system.data.jobs.map(j => <li key={j.name}>{j.name} · {j.status} · {localDate(j.finished_at)}</li>)}</ul>
       </div>}
     </section>
   </div>

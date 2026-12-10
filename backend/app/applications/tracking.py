@@ -1,15 +1,26 @@
+import csv
+import io
 from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    ValidationError,
+)
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.applications.models import Application, ApplicationEvent, Status
+from app.applications.models import Application, ApplicationEvent, Status, VacancyClaim
 from app.discovery.eligibility import canonical_url
+from app.discovery.identity import vacancy_identity
 from app.discovery.matching import find_posting
 from app.discovery.schema import Label
 from app.profile import Database, ProfileModel
@@ -98,11 +109,28 @@ def move(session: Session, item: Application, status: Status, actor: str, detail
 def create_application(
     session: Session, values: dict, actor: str, detail: str
 ) -> Application | None:
-    application_id = session.scalar(
-        insert(Application).values(**values).on_conflict_do_nothing().returning(Application.id)
-    )
-    if application_id is None:
-        return None
+    identity = vacancy_identity(values["url"])
+    if values.get("posting_id"):
+        posting = find_posting(session, values["posting_id"])
+        identity = vacancy_identity(
+            values["url"], posting.source_kind, posting.source_key, posting.external_id
+        )
+    with session.begin_nested() as savepoint:
+        application_id = session.scalar(
+            insert(Application).values(**values).on_conflict_do_nothing().returning(Application.id)
+        )
+        if application_id is None:
+            return None
+        if identity:
+            claimed = session.scalar(
+                insert(VacancyClaim)
+                .values(identity=identity, application_id=application_id)
+                .on_conflict_do_nothing()
+                .returning(VacancyClaim.identity)
+            )
+            if claimed is None:
+                savepoint.rollback()
+                return None
     item = get_application(session, application_id)
     append_event(session, item, actor, detail)
     return item
@@ -173,6 +201,26 @@ def import_history(
     return {"imported": imported, "duplicates": len(history) - imported}
 
 
+class HistoryCSV(ProfileModel):
+    content: str = Field(min_length=1, max_length=300_000)
+
+
+@router.post("/import/csv")
+def import_history_csv(value: HistoryCSV, session: Database) -> dict[str, int]:
+    reader = csv.DictReader(io.StringIO(value.content.lstrip("\ufeff")), strict=True)
+    try:
+        history = []
+        for row in reader:
+            if len(history) >= 500:
+                raise HTTPException(422, "Import at most 500 historical applications at once")
+            history.append(HistoricalApplication.model_validate(row))
+    except (csv.Error, ValidationError) as exc:
+        raise HTTPException(422, f"Invalid CSV fields on row {reader.line_num}") from exc
+    if not history:
+        raise HTTPException(422, "CSV contains no applications")
+    return import_history(history, session)
+
+
 @router.get("/{application_id}/events")
 def events(application_id: int, session: Database) -> list[EventView]:
     get_application(session, application_id)
@@ -214,3 +262,29 @@ def manual_only(application_id: int, value: ManualOnly, session: Database) -> Ap
     )
     session.commit()
     return ApplicationView.model_validate(item)
+
+
+@router.get("/preparation/results")
+def preparation_results(
+    session: Database, limit: Annotated[int, Query(ge=1, le=200)] = 60
+) -> list[dict]:
+    from app.applications.models import PreparationResult
+    from app.discovery.models import Posting
+
+    rows = session.execute(
+        select(PreparationResult, Posting.document["title"].as_string())
+        .join(Posting)
+        .where(Posting.active, PreparationResult.status != "tracked")
+        .order_by(Posting.last_seen_at.desc(), Posting.id.desc())
+        .limit(limit)
+    )
+    return [
+        dict(
+            posting_id=r.posting_id,
+            application_id=r.application_id,
+            title=title,
+            status=r.status,
+            detail=r.detail,
+        )
+        for r, title in rows
+    ]

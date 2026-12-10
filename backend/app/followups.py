@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -11,7 +12,10 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.applications.models import Application
 from app.db import Base, get_engine
+from app.discovery.eligibility import fold
+from app.discovery.models import Posting
 from app.documents import Document, templates
+from app.inbox import InboxMessage
 from app.notifications import config as telegram_config
 from app.notifications import enqueue
 from app.operations import record
@@ -64,9 +68,19 @@ def draft_followup(item: Application, name: str, language: str) -> tuple[str, st
     ).strip()
 
 
+def business_due(start: datetime, days: int) -> datetime:
+    due = start.astimezone(ZoneInfo("Africa/Casablanca"))
+    while days:
+        due += timedelta(days=1)
+        if due.weekday() < 5:
+            days -= 1
+    return due
+
+
 def prepare_due(session: Session) -> int:
     delay = timedelta(days=followup_days())
-    cutoff = datetime.now(UTC) - delay
+    now = datetime.now(UTC)
+    cutoff = now - delay
     profile = read_profile(session)
     name = next(
         (fact.value for fact in profile.facts if fact.kind == "name" and fact.verified), None
@@ -78,8 +92,12 @@ def prepare_due(session: Session) -> int:
         .outerjoin(FollowUp, FollowUp.application_id == Application.id)
         .where(
             Application.status == "submitted",
+            ~select(InboxMessage.gmail_id)
+            .where(InboxMessage.application_id == Application.id)
+            .exists(),
             Application.gmail_thread_id.is_not(None),
             Application.submitted_at <= cutoff,
+            Application.last_inbox_sync_at >= now - timedelta(minutes=30),
             FollowUp.application_id.is_(None),
         )
         .order_by(Application.submitted_at)
@@ -88,13 +106,26 @@ def prepare_due(session: Session) -> int:
     ).all()
     count = 0
     for item in entries:
+        due = business_due(item.submitted_at, followup_days())
+        posting = session.get(Posting, item.posting_id) if item.posting_id else None
+        if (
+            due > now
+            or not item.recipient
+            or re.search(r"no[._-]?reply|donotreply", item.recipient, re.I)
+        ):
+            continue
+        if not posting or re.search(
+            r"do not (?:contact|follow up)|no follow[ -]?ups?|ne pas relancer|sans relance",
+            fold(posting.internship().description),
+        ):
+            continue
         document = session.get(Document, item.email_id) if item.email_id else None
         subject, body = draft_followup(item, name, document.language if document else "en")
         stored = session.scalar(
             insert(FollowUp)
             .values(
                 application_id=item.id,
-                due_at=item.submitted_at + delay,
+                due_at=due,
                 subject=subject,
                 body=body,
                 state="ready",
@@ -147,6 +178,9 @@ def daily_summary() -> None:
             .where(
                 FollowUp.state == "ready",
                 Application.status == "submitted",
+                ~select(InboxMessage.gmail_id)
+                .where(InboxMessage.application_id == Application.id)
+                .exists(),
             )
         )
         enqueue(
@@ -165,6 +199,9 @@ def list_followups(session: Database) -> list[FollowUpView]:
         .where(
             FollowUp.state == "ready",
             Application.status == "submitted",
+            ~select(InboxMessage.gmail_id)
+            .where(InboxMessage.application_id == Application.id)
+            .exists(),
         )
         .order_by(FollowUp.due_at)
         .limit(100)

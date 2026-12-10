@@ -43,6 +43,14 @@ def logs(session: Database, limit: Annotated[int, Query(ge=1, le=200)] = 60) -> 
     return [EventView.model_validate(event) for event in rows]
 
 
+class JobHealth(Base):
+    __tablename__ = "job_health"
+    name: Mapped[str] = mapped_column(String(80), primary_key=True)
+    status: Mapped[str] = mapped_column(String(24))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class WorkerHeartbeat(Base):
     __tablename__ = "worker_heartbeats"
 
@@ -69,6 +77,21 @@ def system_status(session: Database) -> dict:
     return {
         "worker_healthy": worker_healthy(session),
         "last_backup_at": latest.created_at if latest else None,
+        "backup_overdue": not latest or datetime.now(UTC) - latest.created_at > timedelta(hours=30),
+        "offhost_copy_at": session.scalar(
+            select(func.max(SystemEvent.created_at)).where(
+                SystemEvent.category == "backup_copy", SystemEvent.level == "info"
+            )
+        ),
+        "jobs": [
+            dict(
+                name=j.name,
+                status=j.status,
+                finished_at=j.finished_at,
+                last_success_at=j.last_success_at,
+            )
+            for j in session.scalars(select(JobHealth).order_by(JobHealth.name))
+        ],
     }
 
 

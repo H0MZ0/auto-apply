@@ -4,6 +4,7 @@ from app.ai.models import AICache, AIClaim, AIHealth, AIUsage
 from app.applications.models import Application, ApplicationControl, ApplicationEvent, DispatchUsage
 from app.auth import LoginWindow, OwnerSession
 from app.db import Base, get_engine, job_table
+from app.discovery.leads import FeedCursor, Lead
 from app.discovery.models import CompanySource, Posting, PostingReview
 from app.documents import Document
 from app.followups import FollowUp
@@ -26,6 +27,7 @@ assert all(
     model.metadata is Base.metadata
     for model in (Application, ApplicationControl, ApplicationEvent, DispatchUsage)
 )
+assert FeedCursor.metadata is Lead.metadata is Base.metadata
 assert Posting.metadata is Base.metadata
 assert PostingReview.metadata is Base.metadata
 assert CompanySource.metadata is Base.metadata

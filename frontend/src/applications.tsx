@@ -48,6 +48,8 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
       <div><h2 className="section-title">{item.title}</h2><p className="mt-1 text-sm text-muted-ink">{item.company}</p></div>
       <span className={`pill capitalize ${item.status === 'uncertain' ? 'pill-amber' : ''}`}>{statusName(item.status)}</span>
     </div>
+    {item.status === 'uncertain' && item.recipient && <Button variant="outline" disabled={action.busy} onClick={() => run(() => api(`/applications/${item.id}/reconcile`,'POST'), 'Verified the Gmail Sent copy.')}>Check Gmail Sent</Button>}
+    {item.gmail_thread_id && <p className="text-sm">Gmail accepted the message. Check Inbox for employer acknowledgment.</p>}
     {item.queue_reason && <p role="status" className="notice-error">{item.queue_reason}</p>}
     {item.destination_quote && <blockquote className="text-sm">{item.destination_quote}</blockquote>}
     <label className="field-label"><input type="checkbox" checked={item.manual_only} disabled={action.busy} onChange={event => {
@@ -121,6 +123,7 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
 }
 
 export function ApplicationsPage() {
+  const prepared = useResource<{posting_id:number;application_id:number|null;title:string;status:string;detail:string}[]>('/applications/preparation/results')
   const applications = useResource<Application[]>('/applications?limit=200')
   const [query, setQuery] = useSearchParams()
   const id = Number(query.get('id'))
@@ -128,6 +131,10 @@ export function ApplicationsPage() {
   const detail = useResource<Application>(id > 0 ? `/applications/${id}` : null)
   const selected = detail.data
   return <div className="space-y-5">
+    {prepared.error && <p className="notice-error" role="alert">{prepared.error}</p>}
+    {!!prepared.data?.length && <section className="panel space-y-2"><h2 className="section-title">Background preparation</h2>
+      {prepared.data.map(row => <div key={row.posting_id}><Link className="underline" to={row.application_id ? `/applications?id=${row.application_id}` : `/discover/${row.posting_id}`}>{row.title}</Link>
+        <p className="text-sm">{statusName(row.status)} · {row.detail}</p></div>)}</section>}
     {applications.error && <p className="notice-error" role="alert">{applications.error}</p>}
     {applications.loading && <Loading label="Loading applications…" />}
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -149,7 +156,18 @@ export function ApplicationsPage() {
     {detail.error && <p role="alert" className="notice-error">{detail.error}</p>}
     {selected && <ApplicationDetail key={selected.id} application={selected} onChange={() => { applications.reload(); detail.reload() }} />}
     <details className="panel"><summary className="cursor-pointer text-sm font-semibold">Import a previous application</summary>
-      <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
+      <label className="panel field-label">Import historical applications as CSV
+      <span className="text-xs">Columns: url, company, title, submitted_at (with timezone), evidence, optional status</span>
+      <input type="file" accept=".csv,text/csv" disabled={history.busy} onChange={event => {
+        const file=event.target.files?.[0]
+        event.target.value=''
+        if(file) void history.run(async () => {
+          if(file.size>300000) throw new Error('Choose a CSV smaller than 300 KB.')
+          await api('/applications/import/csv','POST',{content:await file.text()})
+          applications.reload()
+        }, 'History imported. Existing applications were retained.')
+      }} /></label>
+    <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
         event.preventDefault()
         const values = new FormData(event.currentTarget)
         const submitted_at = new Date(String(values.get('submitted_at'))).toISOString()

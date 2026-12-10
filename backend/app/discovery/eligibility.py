@@ -56,7 +56,8 @@ def canonical_city(value: str) -> str:
     return {
         "marrakesh": "marrakech",
         "ben guerir": "benguerir",
-        "casablanca-settat": "casablanca-settat",
+        "casablanca (ville)": "casablanca",
+        "ben-guerir": "benguerir",
     }.get(city, city)
 
 
@@ -74,6 +75,8 @@ def assess(job: Internship, preferences: Preferences, *, active: bool = True) ->
     title = fold(job.title)
     description = fold(job.description)
     company = fold(job.source.company)
+    if company in {fold(value) for value in preferences.blacklist}:
+        result.rejected.append("Company is in the owner blacklist")
     if "qarera" in f"{company} {job.source.key.lower()} {urlsplit(str(job.url)).hostname}":
         result.rejected.append("Excluded employer")
     if not active or (job.expires_at and job.expires_at <= datetime.now(UTC)):

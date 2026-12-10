@@ -19,3 +19,6 @@ data/
 backups/
 frontend/playwright-report/
 frontend/test-results/
+.deploy-state/
+*.dump.age
+*.key

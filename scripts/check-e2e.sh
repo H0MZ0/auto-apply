@@ -10,6 +10,7 @@ export E2E_OWNER_PASSWORD
 E2E_OWNER_PASSWORD=$(openssl rand -hex 24)
 export APP_ORIGIN="$E2E_ORIGIN" AUTO_APPLY_ENABLED=false DRY_RUN=true
 export GMAIL_CLIENT_ID='' GMAIL_CLIENT_SECRET='' GMAIL_OWNER_EMAIL='' CREDENTIAL_ENCRYPTION_KEY=''
+export REMOTIVE_SEARCH_ENABLED=false APPROVED_RSS_FEEDS='' BACKUP_AGE_RECIPIENT=''
 export OPENROUTER_API_KEY='' GEMINI_API_KEY='' LOCAL_INFERENCE_URL='' TELEGRAM_BOT_TOKEN=''
 export POSTGRES_PASSWORD OWNER_PASSWORD_HASH
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
@@ -30,12 +31,18 @@ cleanup() {
   rm -rf "$temp_dir"
 }
 trap cleanup EXIT
-compose up --build -d --wait
+compose up --build -d --wait || { compose logs --tail 35 migrate backend worker; exit 1; }
 compose exec -T backend alembic check
 (cd frontend && npm run test:e2e)
+compose exec -T db createdb -U internship legacy_upgrade_fixture
+compose exec -T -e POSTGRES_DB=legacy_upgrade_fixture backend alembic upgrade 0019_ai_claims
+compose exec -T db psql -v ON_ERROR_STOP=1 -U internship -d legacy_upgrade_fixture -c   "INSERT INTO applications (url_hash,url,company,title,status) VALUES (repeat('a',64),'https://jobs.ashbyhq.com/fixture/previous','Legacy fixture','Backend internship','submitted')"
+compose exec -T -e POSTGRES_DB=legacy_upgrade_fixture backend alembic upgrade head
+compose exec -T db psql -U internship -d legacy_upgrade_fixture -Atc   "SELECT a.status FROM applications a JOIN vacancy_claims v ON v.application_id=a.id WHERE v.identity='ashby:fixture:previous'" | grep -qx submitted
 compose exec -T db createdb -U internship v2_pipeline_fixture
 compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend alembic upgrade head
 compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend python - < scripts/verify-preparation.py
+compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend python - < scripts/verify-recovery.py
 compose restart db worker
 compose up -d --wait
 compose exec -T db psql -U internship -d internship -Atc   "SELECT status FROM applications WHERE company='Example'" | grep -qx dry_run

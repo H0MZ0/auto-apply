@@ -118,3 +118,9 @@ class CompanyDispatchUsage(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     company: Mapped[str] = mapped_column(String(300), primary_key=True)
     attempts: Mapped[int]
+
+
+class VacancyClaim(Base):
+    __tablename__ = "vacancy_claims"
+    identity: Mapped[str] = mapped_column(String(400), primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id"))

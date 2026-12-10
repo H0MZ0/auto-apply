@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import HTTPException, Request
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -24,7 +24,12 @@ from app.applications.models import (
     PreparationResult,
 )
 from app.applications.readiness import current_listing
-from app.applications.submission import application_materials, build_message, package_digest
+from app.applications.submission import (
+    application_materials,
+    build_message,
+    message_reference,
+    package_digest,
+)
 from app.applications.tracking import ApplicationView, get_application, move, router
 from app.db import get_engine
 from app.discovery.models import CompanySource
@@ -202,6 +207,17 @@ def send_and_verify(http: httpx.Client, token: str, message: EmailMessage) -> tu
     sent.raise_for_status()
     result = sent.json()
     message_id, thread_id = result.get("id"), result.get("threadId")
+    return verify_sent_copy(
+        http,
+        token,
+        message_id,
+        thread_id,
+        str(message["Message-ID"]),
+        message["To"].addresses[0].addr_spec,
+    )
+
+
+def verify_sent_copy(http, token, message_id, thread_id, reference, recipient):
     if not all(
         isinstance(value, str) and GMAIL_ID.fullmatch(value) for value in (message_id, thread_id)
     ):
@@ -219,9 +235,9 @@ def send_and_verify(http: httpx.Client, token: str, message: EmailMessage) -> tu
         copy.get("id") != message_id
         or copy.get("threadId") != thread_id
         or "SENT" not in copy.get("labelIds", [])
-        or headers.get("message-id") != str(message["Message-ID"])
+        or headers.get("message-id") != reference
         or len(recipients) != 1
-        or recipients[0][1].casefold() != message["To"].addresses[0].addr_spec.casefold()
+        or recipients[0][1].casefold() != recipient.casefold()
     ):
         raise gmail.GmailUnavailable("Gmail Sent copy did not match the recorded application")
     return message_id, thread_id
@@ -263,6 +279,20 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
         ):
             raise HTTPException(409, "Package is awaiting owner review")
     if automatic:
+        potential_duplicate = session.scalar(
+            select(Application.id)
+            .where(
+                Application.id != item.id,
+                func.lower(Application.company) == item.company.lower(),
+                func.lower(Application.title) == item.title.lower(),
+            )
+            .limit(1)
+        )
+        if potential_duplicate:
+            raise HTTPException(
+                422,
+                "Potential duplicate company and role. Review application history before sending.",
+            )
         if item.manual_only or listing.match.score < policy.minimum_score:
             raise HTTPException(
                 422, "Application requires manual review or a higher technical score"
@@ -418,3 +448,42 @@ def set_pause(value: PauseApplications, request: Request, session: Database) -> 
         )
     session.commit()
     return automation_state(session)
+
+
+@router.post("/{application_id:int}/reconcile")
+def reconcile(application_id: int, session: Database) -> ApplicationView:
+    item = get_application(session, application_id)
+    if item.status != "uncertain" or not item.recipient:
+        raise HTTPException(409, "Only uncertain email attempts can be reconciled")
+    ref = message_reference(item)
+    try:
+        token = gmail.access_token(session)
+        with gmail.client() as http:
+            found = gmail.api_get(
+                http, token, "messages", q=f"in:sent rfc822msgid:{ref[1:-1]}", maxResults=2
+            )
+            copies = found.get("messages", [])
+            if len(copies) != 1:
+                raise HTTPException(
+                    409, "No unique Sent copy found. Keep this application uncertain."
+                )
+            mid, tid = verify_sent_copy(
+                http, token, copies[0]["id"], copies[0]["threadId"], ref, item.recipient
+            )
+    except (gmail.GmailUnavailable, httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            503, "Gmail evidence unavailable. Reconnect or review Sent manually."
+        ) from exc
+    item = get_application(session, application_id, lock=True)
+    if item.status != "uncertain":
+        raise HTTPException(409, "Application changed during reconciliation")
+    item.gmail_message_id, item.gmail_thread_id = mid, tid
+    move(
+        session,
+        item,
+        "submitted",
+        "owner",
+        "Reconciled verified Gmail Sent copy. Employer receipt unknown.",
+    )
+    session.commit()
+    return ApplicationView.model_validate(item)

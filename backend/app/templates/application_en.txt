@@ -7,7 +7,7 @@ My education includes {{ education }}.
 {% if skills %}
 The skills I bring to this role include {{ skills|join(', ') }}.
 {% endif %}
-{% if project and cover %}
+{% if project %}
 A project relevant to my application is {{ project.value }}{% if project.details %}. {{ project.details }}{% endif %}.
 {% endif %}
 {% if availability %}

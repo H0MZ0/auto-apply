@@ -81,6 +81,10 @@ def package_digest(item: Application, listing) -> str:
     )
 
 
+def message_reference(item: Application) -> str:
+    return f"<ih-{item.id}-{item.url_hash[:24]}@internship-hunter.invalid>"
+
+
 def build_message(
     item: Application, cv: Document, draft: Draft, *, sender: str | None = None
 ) -> EmailMessage:
@@ -89,7 +93,7 @@ def build_message(
     if sender:
         message["From"] = sender
     message["Subject"] = draft.subject
-    message["Message-ID"] = f"<ih-{item.id}-{item.url_hash[:24]}@internship-hunter.invalid>"
+    message["Message-ID"] = message_reference(item)
     message.set_content(draft.body)
     message.add_attachment(
         cv.content, maintype="application", subtype="pdf", filename=f"CV-{cv.language}.pdf"

@@ -23,12 +23,24 @@ from app.applications.tracking import append_event, move
 from app.db import Base, get_engine
 from app.discovery.eligibility import fold
 from app.discovery.email_import import EmailImport, parse_recruitment_email
+from app.discovery.leads import FeedCursor, record_lead
 from app.discovery.service import save_postings
 from app.profile import Database
 
 router = APIRouter(prefix="/api/inbox", tags=["inbox"])
 logger = logging.getLogger(__name__)
-ReplyKind = Literal["reply", "interview", "rejection"]
+ReplyKind = Literal[
+    "reply",
+    "interview",
+    "rejection",
+    "acknowledgment",
+    "bounce",
+    "automatic",
+    "assessment",
+    "offer",
+    "information",
+    "unclassified",
+]
 
 
 class InboxMessage(Base):
@@ -66,6 +78,20 @@ class MessageView(BaseModel):
 def classify(subject: str, snippet: str) -> ReplyKind:
     text = fold(f"{subject} {snippet}")
     if re.search(
+        r"delivery status notification|undeliverable|delivery failure|mail delivery failed|adresse introuvable",
+        text,
+    ):
+        return "bounce"
+    if re.search(
+        r"we (?:have )?received your application|application received|candidature (?:bien )?recue|accuse de reception",
+        text,
+    ):
+        return "acknowledgment"
+    if re.search(r"out of office|automatic reply|reponse automatique", text):
+        return "automatic"
+    if re.search(r"coding assessment|technical assessment|test technique", text):
+        return "assessment"
+    if re.search(
         r"\b(?:not selected|not move forward|regret to inform|candidature non retenue|"
         r"ne pouvons pas donner suite|unable to offer (?:you )?an interview)\b",
         text,
@@ -77,6 +103,19 @@ def classify(subject: str, snippet: str) -> ReplyKind:
         text,
     ):
         return "interview"
+    if re.search(
+        r"offer letter|offer you (?:the|an?) (?:position|internship)|proposition de stage", text
+    ):
+        return "offer"
+    if re.search(
+        r"additional information|further information|informations complementaires|pouvez.vous nous (?:envoyer|preciser)",
+        text,
+    ):
+        return "information"
+    if not re.search(
+        r"application|candidature|internship|recruit|entretien|stage|recrutement", text
+    ):
+        return "unclassified"
     return "reply"
 
 
@@ -97,7 +136,7 @@ def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
             token,
             f"threads/{thread_id}",
             format="metadata",
-            metadataHeaders=["Subject", "From"],
+            metadataHeaders=["Subject", "From", "Auto-Submitted"],
         )
         if thread.get("id") != thread_id:
             continue
@@ -116,6 +155,11 @@ def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
             subject = headers.get("subject", "")[:500]
             snippet = message.get("snippet", "")[:2000]
             kind = classify(subject, snippet)
+            if (
+                kind in {"reply", "unclassified", "offer", "information"}
+                and headers.get("auto-submitted", "no").lower() != "no"
+            ):
+                kind = "automatic"
             inserted = session.scalar(
                 insert(InboxMessage)
                 .values(
@@ -134,7 +178,14 @@ def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
                 continue
             count += 1
             detail = f"Gmail reply {identifier}. Suggested classification: {kind}."
-            if item.status == "submitted":
+            if item.status == "submitted" and kind in {
+                "reply",
+                "interview",
+                "assessment",
+                "information",
+                "rejection",
+                "offer",
+            }:
                 move(session, item, "replied", "gmail", detail)
             else:
                 append_event(session, item, "gmail", detail)
@@ -172,8 +223,14 @@ def alert_listings(raw: bytes) -> list[EmailImport]:
         )
         lever = parts.hostname in {"jobs.lever.co", "jobs.eu.lever.co"} and len(path) == 2
         ashby = parts.hostname == "jobs.ashbyhq.com" and len(path) == 2
-        smart = parts.hostname == "jobs.smartrecruiters.com" and len(path) == 2 and path[1][:1].isdigit()
-        if not (greenhouse or lever or ashby or smart) or not re.fullmatch(r"[\w.-]{1,100}", path[0]):
+        smart = (
+            parts.hostname == "jobs.smartrecruiters.com"
+            and len(path) == 2
+            and path[1][:1].isdigit()
+        )
+        if not (greenhouse or lever or ashby or smart) or not re.fullmatch(
+            r"[\w.-]{1,100}", path[0]
+        ):
             continue
         subject = (
             label
@@ -197,7 +254,9 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
     if not re.fullmatch(r"Label_[0-9]+", label):
         return 0
     count = 0
-    page = None
+    cursor_key = "gmail:" + label
+    saved = session.get(FeedCursor, cursor_key)
+    page = saved.cursor if saved else None
     for _ in range(3):
         params = {"labelIds": label, "maxResults": 25, "q": "newer_than:14d"}
         if page:
@@ -215,6 +274,14 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                 else []
             )
             if not listings:
+                record_lead(
+                    session,
+                    "Gmail alert",
+                    "https://mail.google.com/mail/u/0/#all/" + identifier,
+                    "Review unsupported recruitment announcement",
+                    "Open the original alert and import the employer listing manually.",
+                )
+                session.commit()
                 continue
             incomplete = False
             for listing in listings:
@@ -237,6 +304,8 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
             )
             session.commit()
         page = batch.get("nextPageToken")
+        session.merge(FeedCursor(key=cursor_key, cursor=page or "", checked_at=datetime.now(UTC)))
+        session.commit()
         if not page:
             break
     return count
@@ -272,7 +341,17 @@ def scheduled_sync() -> None:
         try:
             result = sync(session)
         except HTTPException:
-            logger.warning("Gmail sync unavailable")
+            session.rollback()
+            from app.operations import record
+
+            record(
+                session,
+                "gmail",
+                "Gmail sync unavailable. Check owner authorization and connection health.",
+                level="error",
+            )
+            session.commit()
+            raise RuntimeError("Gmail sync unavailable") from None
         else:
             logger.info(
                 "Gmail sync recorded %d replies and %d alerts", result["replies"], result["alerts"]

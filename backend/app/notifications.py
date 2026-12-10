@@ -3,7 +3,7 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import DateTime, String, Text, select
+from sqlalchemy import DateTime, String, Text, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -76,6 +76,25 @@ def queue_recent(session: Session) -> None:
             f"{app.company} · {app.title}\nApplication: {event.status.replace('_', ' ')}",
         )
 
+    from app.inbox import InboxMessage
+
+    for msg, company in session.execute(
+        select(InboxMessage, Application.company)
+        .join(Application)
+        .where(
+            InboxMessage.received_at >= cutoff,
+            InboxMessage.kind.in_(
+                ["acknowledgment", "interview", "assessment", "offer", "information", "bounce"]
+            ),
+        )
+        .order_by(InboxMessage.received_at.desc())
+        .limit(100)
+    ):
+        enqueue(
+            session,
+            f"inbox-{msg.gmail_id}",
+            f"{company} · {msg.kind} · application #{msg.application_id}",
+        )
     profile = read_profile(session)
     for posting in session.scalars(
         distinct_postings(candidates_only=True)
@@ -110,6 +129,22 @@ def deliver() -> None:
         return
     engine = get_engine()
     with Session(engine) as session, httpx.Client(timeout=15, trust_env=False) as http:
+        expired = session.execute(
+            update(TelegramDelivery)
+            .where(
+                TelegramDelivery.state == "sending",
+                TelegramDelivery.changed_at < datetime.now(UTC) - timedelta(minutes=5),
+            )
+            .values(state="uncertain", changed_at=datetime.now(UTC))
+        )
+        if expired.rowcount:
+            record(
+                session,
+                "telegram",
+                "Interrupted notification delivery. Review Telegram before any manual resend.",
+                level="warning",
+            )
+        session.commit()
         queue_recent(session)
         for _ in range(10):
             entry = session.scalar(

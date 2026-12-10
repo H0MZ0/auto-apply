@@ -1,0 +1,10 @@
+services:
+  worker:
+    environment:
+      BACKUP_COPY_DIRECTORY: /backup-copy
+    volumes:
+      - type: bind
+        source: ${BACKUP_COPY_MOUNT:?Set an independently mounted off-host directory}
+        target: /backup-copy
+        bind:
+          create_host_path: false

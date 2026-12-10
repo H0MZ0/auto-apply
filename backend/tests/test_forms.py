@@ -29,3 +29,19 @@ def test_partner_key_is_only_used_for_one_explicit_board(monkeypatch):
     monkeypatch.setenv("GREENHOUSE_AUTHORIZED_BOARD", "owner-authorized-board")
     assert authorized_key("other") is None
     assert authorized_key("owner-authorized-board") == "fixture"
+
+
+def test_unrecognized_gpa_and_authentication_questions_require_review():
+    for label in ("Required GPA", "CAPTCHA", "MFA"):
+        _, reasons = form_requirements(
+            {
+                "questions": [
+                    {
+                        "label": label,
+                        "required": True,
+                        "fields": [{"name": "custom_question", "type": "input_text"}],
+                    }
+                ]
+            }
+        )
+        assert label in reasons

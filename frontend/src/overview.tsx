@@ -10,6 +10,13 @@ type Overview = {
   new_this_week: number
   applications: Record<string, number>
   worker_healthy: boolean
+  paused: boolean
+  preparation_enabled: boolean
+  active_sources: number
+  healthy_sources: number
+  last_scan: string | null
+  preparation: Record<string,number>
+  outcomes: Record<string,number>
   recent: Listing[]
 }
 
@@ -37,7 +44,7 @@ export function OverviewPage() {
       </div>
       <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
         <section className="panel">
-          <h2 className="section-title">Recent matches</h2>
+          <h2 className="section-title">Highest-ranked matches</h2>
           {data.recent.length === 0 ? <p className="empty">No internships have been discovered.</p> :
             <ul className="mt-3 divide-y divide-edge">{data.recent.map((item) => (
               <li className="flex items-center justify-between gap-4 py-3" key={item.id}>
@@ -68,11 +75,14 @@ export function OverviewPage() {
       </div>
       <section className="panel flex items-center justify-between gap-4">
         <div>
-          <h2 className="section-title">Discovery worker</h2>
+          <h2 className="section-title">Agent status</h2>
+          <p className="text-sm">{data.healthy_sources} of {data.active_sources} enabled sources have a successful scan in the last day. <Link className="underline" to="/sources">Manage sources</Link></p>
+          {data.last_scan && <p className="text-sm">Last successful scan {new Date(data.last_scan).toLocaleString()}</p>}
+          <p className="text-sm">Preparation {data.preparation_enabled ? 'enabled' : 'disabled'} · {data.preparation?.blocked ?? 0} blocked · {data.preparation?.auto_ready ?? 0} marked auto-ready · {data.outcomes?.acknowledgment ?? 0} acknowledged</p>
           <p className="mt-1 text-sm text-muted-ink">{data.worker_healthy ? 'Checking configured sources on schedule' : 'Worker heartbeat unavailable'}</p>
         </div>
         <span className={data.worker_healthy ? 'pill pill-green' : 'pill pill-amber'}>
-          <ArrowRight className="size-3" aria-hidden />{data.worker_healthy ? 'Online' : 'Needs attention'}
+          <ArrowRight className="size-3" aria-hidden />{data.paused ? 'Delivery paused' : data.worker_healthy && data.healthy_sources ? 'Running' : 'Needs attention'}
         </span>
       </section>
     </div>

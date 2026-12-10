@@ -16,7 +16,7 @@ export function StudioPage() {
   const listings = useResource<Listing[]>('/internships?limit=75')
   const documents = useResource<DocumentVersion[]>(posting ? `/documents?posting_id=${posting}` : '/documents')
   const [selected, setSelected] = useState<DocumentVersion>()
-  const draft = useResource<Draft>(selected && selected.kind !== 'cv' ? `/documents/${selected.id}/content` : null)
+  const draft = useResource<Draft>(selected && (selected.kind === 'email' || selected.kind === 'cover_letter') ? `/documents/${selected.id}/content` : null)
   const mutation = useMutation()
 
   return <div className="space-y-4">
@@ -61,8 +61,8 @@ export function StudioPage() {
           <button type="button" className="flex w-full items-start gap-3 rounded-lg p-3 text-left hover:bg-muted"
             aria-pressed={selected?.id === item.id} onClick={() => setSelected(item)}>
             <FileText className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden />
-            <span><span className="block text-sm font-medium">{documentNames[item.kind]} · {item.language.toUpperCase()}</span>
-              <span className="block text-xs text-muted-ink">{localDate(item.created_at)} · Version #{item.id}</span></span>
+            <span><span className="block text-sm font-medium">{item.kind === 'original_cv' ? 'Original CV' : documentNames[item.kind]} · {item.language.toUpperCase()}</span>
+              <span className="block text-xs text-muted-ink">{localDate(item.created_at)} · Version #{item.id}{item.stale ? ' · Stale' : ''}</span></span>
           </button>
         </li>)}</ul>
       </section>
@@ -76,6 +76,16 @@ export function StudioPage() {
           src={`/api/documents/${selected.id}/content`} />}
         {draft.loading && <Loading label="Loading draft…" />}
         {draft.error && <p className="notice-error mt-3" role="alert">{draft.error}</p>}
+        {draft.data && selected && !selected.stale && <details key={selected.id} className="mt-3"><summary>Edit draft</summary>
+          <form className="space-y-2" onSubmit={e => {
+            e.preventDefault()
+            const fields = new FormData(e.currentTarget)
+            void mutation.run(async () => {
+              setSelected(await api<DocumentVersion>(`/documents/${selected.id}/edit`,'POST',{subject:fields.get('subject'),body:fields.get('body')}))
+              documents.reload()
+            }, 'Saved a new version. Select it when preparing the application.')
+          }}><label className="field-label">Subject<input className="field" required maxLength={200} name="subject" defaultValue={draft.data.subject}/></label>
+            <label className="field-label">Body<textarea className="field" required rows={8} maxLength={10000} name="body" defaultValue={draft.data.body}/></label><Button disabled={mutation.busy}>Save version</Button></form></details>}
         {draft.data && <article className="mt-4 align-top text-sm whitespace-pre-wrap">
           <h3 className="mb-3 font-semibold">{draft.data.subject}</h3><div>{draft.data.body}</div></article>}
       </section>

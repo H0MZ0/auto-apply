@@ -12,7 +12,8 @@ from weasyprint import HTML
 
 from app.db import Base
 from app.discovery.eligibility import fold
-from app.discovery.matching import find_posting, has_skill
+from app.discovery.matching import KNOWN_SKILLS, find_posting, has_skill
+from app.discovery.models import Posting
 from app.discovery.schema import Internship
 from app.profile import Database, Profile, ProfileModel, read_profile
 
@@ -45,6 +46,8 @@ class Document(Base):
 
 
 class DocumentVersion(ProfileModel):
+    stale: bool = False
+    source_revision: str | None = None
     id: int
     posting_id: int | None
     profile_revision: int
@@ -194,6 +197,7 @@ def list_documents(
             Document.id,
             Document.posting_id,
             Document.profile_revision,
+            Document.source_revision,
             Document.kind,
             Document.language,
             Document.content_type,
@@ -204,7 +208,20 @@ def list_documents(
     )
     if posting_id:
         statement = statement.where(Document.posting_id == posting_id)
-    return [DocumentVersion.model_validate(row) for row in session.execute(statement).mappings()]
+    rows = [DocumentVersion.model_validate(row) for row in session.execute(statement).mappings()]
+    profile_revision = read_profile(session).revision
+    ids = {row.posting_id for row in rows if row.posting_id}
+    versions = (
+        {p.id: p.revision() for p in session.scalars(select(Posting).where(Posting.id.in_(ids)))}
+        if ids
+        else {}
+    )
+    for row in rows:
+        row.stale = row.kind != "original_cv" and (
+            row.profile_revision != profile_revision
+            or bool(row.posting_id and versions.get(row.posting_id) != row.source_revision)
+        )
+    return rows
 
 
 @router.get("/{document_id}/content")
@@ -217,9 +234,14 @@ def get_document(document_id: int, session: Database) -> Response:
         record.content,
         media_type=record.content_type,
         headers={
+            **(
+                {"Content-Security-Policy": "sandbox; default-src 'none'"}
+                if record.kind == "original_cv"
+                else {}
+            ),
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
-            "Content-Disposition": f'inline; filename="{record.kind}-{record.id}.{suffix}"',
+            "Content-Disposition": f'{("attachment" if record.kind == "original_cv" else "inline")}; filename="{record.kind}-{record.id}.{suffix}"',
         },
     )
 
@@ -245,14 +267,16 @@ def generate_draft(profile: Profile, job: Internship, language: Language, kind: 
         for fact in verified
         if fact.kind == "skill" and has_skill(description, fact.value)
     ][:8]
-    project = next(
-        (
-            fact
-            for fact in verified
-            if fact.kind == "project" and has_skill(description, fact.value)
-        ),
-        None,
-    )
+    projects = [fact for fact in verified if fact.kind == "project"]
+
+    def relevance(fact):
+        return int(has_skill(description, fact.value)) + sum(
+            has_skill(fold(fact.details), skill) for skill in skills
+        )
+
+    project = max(projects, key=relevance, default=None)
+    if project and not relevance(project):
+        project = None
     title = " ".join(job.title.split())
     company = " ".join(job.source.company.split())
     prefix = "Application" if language == "en" else "Candidature"
@@ -286,4 +310,85 @@ def create_draft(request: DraftRequest, session: Database) -> DocumentVersion:
         kind=request.kind,
         content_type="application/json",
         content=draft.model_dump_json().encode(),
+    )
+
+
+class OriginalCV(ProfileModel):
+    pdf_base64: str = Field(min_length=8, max_length=1_333_336)
+
+
+@router.post("/original", status_code=201)
+def import_original(value: OriginalCV, session: Database) -> dict:
+    import base64
+    import subprocess
+    import sys
+
+    try:
+        data = base64.b64decode(value.pdf_base64, validate=True)
+        if len(data) > 1_000_000 or not data.startswith(b"%PDF-"):
+            raise ValueError
+        extracted = subprocess.run(
+            [sys.executable, "-m", "app.read_cv"],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=7,
+            check=True,
+            env={"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
+        ).stdout.decode("utf-8")
+    except (ValueError, subprocess.SubprocessError):
+        raise HTTPException(
+            422, "Choose a readable, unencrypted PDF of at most eight pages and 1 MB"
+        ) from None
+    profile = read_profile(session)
+    proposed = [
+        {"kind": "skill", "value": skill, "details": "", "verified": False}
+        for skill in KNOWN_SKILLS
+        if has_skill(fold(extracted), skill)
+    ]
+    for address in dict.fromkeys(re.findall(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}", extracted)):
+        if not any(f.kind == "email" for f in profile.facts):
+            proposed.append({"kind": "email", "value": address, "details": "", "verified": False})
+        break
+    doc = Document(
+        kind="original_cv",
+        content_type="application/pdf",
+        language=profile.preferences.languages[0],
+        content=data,
+        profile_revision=profile.revision,
+        posting_id=None,
+    )
+    session.add(doc)
+    session.commit()
+    return {
+        "document_id": doc.id,
+        "proposals": [
+            v
+            for v in proposed
+            if not any(
+                f.kind == v["kind"] and f.value.casefold() == v["value"].casefold()
+                for f in profile.facts
+            )
+        ],
+    }
+
+
+@router.post("/{document_id:int}/edit", status_code=201)
+def edit_draft(document_id: int, value: Draft, session: Database) -> DocumentVersion:
+    original = session.get(Document, document_id)
+    if not original or original.kind not in {"email", "cover_letter"} or not original.posting_id:
+        raise HTTPException(422, "Select an existing email or cover letter")
+    if (
+        original.profile_revision != read_profile(session).revision
+        or original.source_revision != find_posting(session, original.posting_id).revision()
+    ):
+        raise HTTPException(409, "Regenerate the stale draft before editing it")
+    return store_version(
+        session,
+        GenerateDocument(posting_id=original.posting_id, language=original.language),
+        original.profile_revision,
+        kind=original.kind,
+        content_type="application/json",
+        content=value.model_dump_json().encode(),
+        source_revision=original.source_revision,
     )
