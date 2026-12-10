@@ -1,0 +1,66 @@
+# Implementation Tasks
+
+Complete tasks in order. Do not begin another task without instruction.
+
+## Phase 0 — Feasibility
+
+- [ ] T00: Verify official ChatGPT subscription inference eligibility and run a minimal inference proof of concept. If blocked, document why and test an explicitly free alternative.
+
+## Phase 1 — Foundation
+
+- [ ] T01: Initialize FastAPI, uv, React, Vite and Docker Compose.
+- [ ] T02: Configure PostgreSQL, SQLAlchemy and Alembic.
+- [ ] T03: Implement candidate profile, preferences and verified facts.
+
+## Phase 2 — Discovery
+
+- [ ] T04: Implement normalized internship schema and source adapter interface.
+- [ ] T05: Implement real Greenhouse and Lever public job discovery adapters.
+- [ ] T06: Implement recruitment email alerts and configurable company sources.
+- [ ] T07: Implement deterministic filtering and duplicate detection.
+- [ ] T08: Implement persistent discovery scheduler.
+
+## Phase 3 — AI and documents
+
+- [ ] T09: Implement interchangeable AI provider interface, usage budgets and caching.
+- [ ] T10: Implement structured internship matching and scoring.
+- [ ] T11: Implement truthful ATS CV generation with searchable PDF output.
+- [ ] T12: Implement application email and cover letter generation.
+
+## Phase 4 — Applications
+
+- [ ] T13: Implement application tracking state machine and application history import.
+- [ ] T14: Implement secure Gmail OAuth integration.
+- [ ] T15: Implement dry-run email submission and manual approval workflow.
+- [ ] T16: Implement autonomous application policy, daily limits and idempotency.
+- [ ] T17: Implement reply and interview detection.
+
+## Phase 5 — Usable MVP
+
+- [ ] T18: Implement owner-only authentication and minimal dashboard.
+- [ ] T19: Add Telegram notifications and emergency pause.
+- [ ] T20: Validate security, persistence, failure handling and complete end-to-end dry-run.
+- [ ] T21: Deploy the MVP to Oracle Cloud using Docker Compose.
+- [ ] T22: Validate backups, monitoring and restart recovery.
+
+## Phase 6 — Professional frontend
+
+- [ ] T23: Build professional dashboard and analytics.
+- [ ] T24: Build discovery feed, internship detail pages and review queue.
+- [ ] T25: Build application Kanban, inbox and CV studio.
+- [ ] T26: Build settings, automation controls and source management.
+
+## Phase 7 — Improvements
+
+- [ ] T27: Expand authorized Moroccan and international discovery sources.
+- [ ] T28: Implement permitted online form automation.
+- [ ] T29: Implement follow-up automation.
+- [ ] T30: Optimize performance, coverage, security and AI usage.
+
+## Task completion rules
+
+Each task must include working implementation, relevant tests, acceptance checks and a concise progress update.
+
+External integration blockers must be recorded explicitly. Do not mark an integration as verified without a successful real test.
+
+Never send real applications during automated testing.
