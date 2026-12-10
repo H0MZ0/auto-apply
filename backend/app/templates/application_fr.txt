@@ -1,0 +1,20 @@
+Bonjour à l’équipe de recrutement de {{ company }},
+
+Je vous adresse ma candidature au poste « {{ title }} » chez {{ company }}.
+{% if education %}
+Ma formation comprend {{ education }}.
+{% endif %}
+{% if skills %}
+Parmi mes compétences pertinentes pour ce poste figurent {{ skills|join(', ') }}.
+{% endif %}
+{% if project and cover %}
+Parmi mes projets figure {{ project.value }}{% if project.details %}. {{ project.details }}{% endif %}.
+{% endif %}
+{% if availability %}
+Disponibilité : {{ availability }}.
+{% endif %}
+
+Je vous remercie de l’attention portée à ma candidature.
+
+Cordialement,
+{{ name }}

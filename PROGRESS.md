@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T12
+Current task: T13
 
-Next task: T13
+Next task: T14
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -19,6 +19,7 @@ Next task: T13
 - T09 Enforce free inference routing, budgets, caching and provider health
 - T10 Score verified skill fit and provide an eligibility review workflow
 - T11 Generate versioned searchable one-page CVs in English and French
+- T12 Create versioned English and French application drafts
 
 ## Architecture decisions
 
@@ -55,6 +56,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T12 Twenty-two backend tests passed, including bilingual PDF extraction and grounding application drafts in verified facts.
 
 - T11 Twenty-one backend tests passed. Production Compose generated and downloaded a one-page French PDF with extractable text. Host WeasyPrint reports a HarfBuzz subset deprecation warning; the image includes that library.
 

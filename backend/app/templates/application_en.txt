@@ -1,0 +1,20 @@
+{% if cover %}Dear {{ company }} hiring team,{% else %}Hello {{ company }} hiring team,{% endif %}
+
+I am applying for the {{ title }} position at {{ company }}.
+{% if education %}
+My education includes {{ education }}.
+{% endif %}
+{% if skills %}
+The skills I bring to this role include {{ skills|join(', ') }}.
+{% endif %}
+{% if project and cover %}
+A project relevant to my application is {{ project.value }}{% if project.details %}. {{ project.details }}{% endif %}.
+{% endif %}
+{% if availability %}
+Availability: {{ availability }}.
+{% endif %}
+
+Thank you for considering my application.
+
+Best regards,
+{{ name }}

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
@@ -12,6 +13,7 @@ from weasyprint import HTML
 from app.db import Base
 from app.discovery.eligibility import fold
 from app.discovery.matching import find_posting, has_skill
+from app.discovery.schema import Internship
 from app.profile import Database, Profile, ProfileModel, read_profile
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -186,7 +188,7 @@ def get_document(document_id: int, session: Database) -> Response:
     record = session.get(Document, document_id)
     if record is None:
         raise HTTPException(404, "Document not found")
-    suffix = "pdf" if record.content_type == "application/pdf" else "txt"
+    suffix = "pdf" if record.content_type == "application/pdf" else "json"
     return Response(
         record.content,
         media_type=record.content_type,
@@ -195,4 +197,67 @@ def get_document(document_id: int, session: Database) -> Response:
             "X-Content-Type-Options": "nosniff",
             "Content-Disposition": f'inline; filename="{record.kind}-{record.id}.{suffix}"',
         },
+    )
+
+
+class DraftRequest(GenerateDocument):
+    posting_id: int = Field(gt=0)
+    kind: Literal["email", "cover_letter"] = "email"
+
+
+class Draft(ProfileModel):
+    subject: str = Field(min_length=1, max_length=200, pattern=r"^[^\r\n]+$")
+    body: str = Field(min_length=1, max_length=10000)
+
+
+def generate_draft(profile: Profile, job: Internship, language: Language, kind: str) -> Draft:
+    verified = [fact for fact in profile.facts if fact.verified]
+    name = next((fact.value for fact in verified if fact.kind == "name"), None)
+    if not name:
+        raise ValueError("A verified candidate name is required")
+    description = fold(f"{job.title}\n{job.description}")
+    skills = [
+        fact.value
+        for fact in verified
+        if fact.kind == "skill" and has_skill(description, fact.value)
+    ][:8]
+    project = next(
+        (
+            fact
+            for fact in verified
+            if fact.kind == "project" and has_skill(description, fact.value)
+        ),
+        None,
+    )
+    title = " ".join(job.title.split())
+    company = " ".join(job.source.company.split())
+    prefix = "Application" if language == "en" else "Candidature"
+    body = templates.get_template(f"application_{language}.txt").render(
+        cover=kind == "cover_letter",
+        title=title,
+        company=company,
+        name=name,
+        education=next((fact.value for fact in verified if fact.kind == "education"), None),
+        availability=next((fact.value for fact in verified if fact.kind == "availability"), None),
+        project=project,
+        skills=skills,
+    )
+    return Draft(subject=f"{prefix} - {title}"[:200], body=re.sub(r"\n{3,}", "\n\n", body).strip())
+
+
+@router.post("/draft", status_code=201)
+def create_draft(request: DraftRequest, session: Database) -> DocumentVersion:
+    profile = read_profile(session)
+    job = find_posting(session, request.posting_id).internship()
+    try:
+        draft = generate_draft(profile, job, request.language, request.kind)
+    except ValueError as exc:
+        raise HTTPException(422, "Draft requires valid, verified profile facts") from exc
+    return store_version(
+        session,
+        request,
+        profile.revision,
+        kind=request.kind,
+        content_type="application/json",
+        content=draft.model_dump_json().encode(),
     )
