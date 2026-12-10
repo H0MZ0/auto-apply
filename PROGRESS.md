@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T16
+Current task: T17
 
-Next task: T17
+Next task: T18
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -23,6 +23,7 @@ Next task: T17
 - T13 Track application state and import historical submissions
 - T14 Implement encrypted Gmail OAuth with live authorization pending
 - T15 Prepare, approve and preview real application email without sending
+- T16 Gate live application delivery and prevent retries after uncertainty
 
 ## Architecture decisions
 
@@ -62,6 +63,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T16 Twenty-seven backend tests passed. Live PostgreSQL with a mocked Gmail timeout recorded one attempt and blocked a retry. No real Gmail submission was attempted.
 
 - T15 Twenty-five backend tests passed. Compose verified persisted document selection, owner approval, stable MIME preview and audit history. No email was sent.
 

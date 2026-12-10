@@ -70,6 +70,15 @@ def main() -> None:
         scheduler.start(paused=True)
         try:
             configure_schedule(scheduler, minutes)
+            if scheduler.get_job("applications") is None:
+                scheduler.add_job(
+                    "app.applications.delivery:process_applications",
+                    "interval",
+                    minutes=5,
+                    id="applications",
+                    coalesce=True,
+                    max_instances=1,
+                )
             scheduler.resume()
             while not stop.wait(30):
                 lease.execute(text("SELECT 1"))

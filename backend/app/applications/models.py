@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -43,6 +43,7 @@ class Application(Base):
     status: Mapped[Status] = mapped_column(String(24), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    send_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cv_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="RESTRICT"))
     email_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="RESTRICT"))
     recipient: Mapped[str | None] = mapped_column(String(254))
@@ -62,3 +63,18 @@ class ApplicationEvent(Base):
     actor: Mapped[str] = mapped_column(String(30))
     detail: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApplicationControl(Base):
+    __tablename__ = "application_control"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    auto_authorized: Mapped[bool]
+    paused: Mapped[bool]
+
+
+class DispatchUsage(Base):
+    __tablename__ = "dispatch_usage"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    attempts: Mapped[int] = mapped_column(Integer)
