@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T26
+Current task: T27
 
-Next task: T27
+Next task: T28
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -33,6 +33,7 @@ Next task: T27
 - T23 Build a responsive dashboard with live analytics and theme controls
 - T24 Build searchable discovery, internship details and eligibility review
 - T25 Build application Kanban, recruitment inbox and CV Studio
+- T26 Add source management, automation controls and integration diagnostics
 
 ## Architecture decisions
 
@@ -75,6 +76,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T26 Backend tests, Vite production build and Chromium workflow passed. Browser verified persisted emergency pause, AI usage panel and operational audit log.
 
 - T25 TypeScript and production build passed. Chromium verified real Kanban audit history and versioned PDF preview through the CV Studio.
 

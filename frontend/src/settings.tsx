@@ -1,0 +1,196 @@
+import { Bot, Database, Mail, PauseCircle, Play, Plus, RefreshCw } from 'lucide-react'
+import { api } from './api'
+import { Button } from './components/ui/button'
+import { useMutation, useResource } from './resources'
+import { localDate } from './types'
+
+type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu'; key: string; company: string; enabled: boolean }
+export const sourceName: Record<Source['kind'], string> = {
+  greenhouse: 'Greenhouse', lever: 'Lever', lever_eu: 'Lever EU',
+}
+
+type Automation = {
+  dry_run: boolean
+  automatic_enabled: boolean
+  owner_authorized: boolean
+  paused: boolean
+  minimum_score: number
+  daily_limit: number
+}
+type AI = {
+  requests: number
+  daily_limit: number
+  input_limit: number
+  output_limit: number
+  providers: { name: string; model: string | null; status: string; requests: number; checked_at: string | null }[]
+}
+const providerNames: Record<string, string> = { openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
+
+export function SourcesPage() {
+  const sources = useResource<Source[]>('/sources')
+  const change = useMutation()
+  return <div className="space-y-4">
+    <form className="panel space-y-4" onSubmit={(event) => {
+      event.preventDefault()
+      const form = event.currentTarget
+      const values = new FormData(form)
+      void change.run(async () => {
+        await api('/sources', 'PUT', { kind: values.get('kind'), key: values.get('key'), company: values.get('company'), enabled: true })
+        form.reset()
+        sources.reload()
+      }, 'Source saved.')
+    }}>
+      <h2 className="section-title">Add company board</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="field-label">Provider<select className="field" name="kind">
+          {Object.entries(sourceName).map(([kind, name]) => <option value={kind} key={kind}>{name}</option>)}
+        </select></label>
+        <label className="field-label">Board identifier<input className="field" name="key" pattern="[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}" required /></label>
+        <label className="field-label">Company name<input className="field" name="company" maxLength={300} required /></label>
+      </div>
+      <Button disabled={change.busy}><Plus aria-hidden /> Add board</Button>
+    </form>
+    {change.error && <p className="notice-error" role="alert">{change.error}</p>}
+    {change.notice && <p className="text-sm text-muted-ink" role="status">{change.notice}</p>}
+    <section className="panel">
+      <h2 className="section-title">Company boards</h2>
+      {sources.error && <p className="notice-error mt-3" role="alert">{sources.error}</p>}
+      {sources.loading && <p className="empty" role="status">Loading sources…</p>}
+      {sources.data?.length === 0 && <p className="empty">No company boards configured.</p>}
+      <ul className="mt-2 divide-y divide-edge">{sources.data?.map((source) => <li className="flex flex-wrap items-center justify-between gap-3 py-3"
+        key={`${source.kind}-${source.key}`}>
+        <div><p className="text-sm font-medium">{source.company}</p>
+          <p className="text-xs text-muted-ink">{sourceName[source.kind]} · {source.key} · {source.enabled ? 'Enabled' : 'Disabled'}</p></div>
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={change.busy || !source.enabled} onClick={() => change.run(async () => {
+            await api(`/sources/${source.kind}/${source.key}/scan`, 'POST')
+            sources.reload()
+          }, 'Source scan completed.')}><RefreshCw aria-hidden /> Scan</Button>
+          <Button variant="ghost" disabled={change.busy} onClick={() => change.run(async () => {
+            await api('/sources', 'PUT', { ...source, enabled: !source.enabled })
+            sources.reload()
+          }, source.enabled ? 'Source disabled.' : 'Source enabled.')}>{source.enabled ? 'Disable' : 'Enable'}</Button>
+        </div>
+      </li>)}</ul>
+    </section>
+  </div>
+}
+
+export function AutomationPage() {
+  const automation = useResource<Automation>('/applications/automation')
+  const ai = useResource<AI>('/system/ai')
+  const action = useMutation()
+  const controls = automation.data
+  return <div className="space-y-4">
+    <section className="panel space-y-4">
+      <h2 className="section-title">Application delivery</h2>
+      {automation.error && <p className="notice-error" role="alert">{automation.error}</p>}
+      {automation.loading && <p className="empty" role="status">Loading controls…</p>}
+      {controls && <>
+        <div className="flex flex-wrap gap-2">
+          <span className={`pill ${controls.dry_run ? 'pill-amber' : 'pill-green'}`}>{controls.dry_run ? 'Dry run' : 'Live delivery enabled'}</span>
+          <span className="pill">{controls.paused ? 'Paused' : 'Available'}</span>
+          <span className="pill">{controls.owner_authorized ? 'Autonomous authorized' : 'Autonomous off'}</span>
+        </div>
+        <p className="text-sm text-muted-ink">Minimum autonomous score {controls.minimum_score}/100 · Daily attempt limit {controls.daily_limit}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant={controls.paused ? 'outline' : 'danger'} disabled={action.busy} onClick={() => action.run(async () => {
+            await api('/applications/automation/pause', 'PUT', {
+              paused: !controls.paused, confirmation: controls.paused ? 'RESUME APPLICATIONS' : '',
+            })
+            automation.reload()
+          }, controls.paused ? 'Delivery resumed.' : 'Application delivery paused.')}>
+            {controls.paused ? <Play aria-hidden /> : <PauseCircle aria-hidden />}{controls.paused ? 'Resume delivery' : 'Emergency pause'}
+          </Button>
+          {controls.owner_authorized && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+            await api('/applications/automation', 'PUT', { enabled: false })
+            automation.reload()
+          }, 'Autonomous delivery disabled.')}>Disable autonomous delivery</Button>}
+        </div>
+        {!controls.owner_authorized && !controls.dry_run && controls.automatic_enabled && <form className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const confirmation = new FormData(event.currentTarget).get('confirmation')
+            void action.run(async () => {
+              await api('/applications/automation', 'PUT', { enabled: true, confirmation })
+              automation.reload()
+            }, 'Autonomous delivery authorized.')
+          }}>
+          <label className="field-label flex-1">Type ENABLE AUTONOMOUS APPLICATIONS<input className="field" name="confirmation" required /></label>
+          <Button variant="danger" disabled={action.busy}>Authorize autonomous delivery</Button>
+        </form>}
+      </>}
+      {action.error && <p className="notice-error" role="alert">{action.error}</p>}
+      {action.notice && <p className="text-sm text-muted-ink" role="status">{action.notice}</p>}
+    </section>
+    <section className="panel">
+      <div className="flex justify-between gap-2"><h2 className="section-title">Free inference providers</h2><Bot className="size-4 text-muted-ink" aria-hidden /></div>
+      {ai.error && <p className="notice-error mt-3" role="alert">{ai.error}</p>}
+      {ai.loading && <p className="empty" role="status">Loading AI usage…</p>}
+      {ai.data && <>
+        <p className="mt-3 text-sm text-muted-ink">{ai.data.requests}/{ai.data.daily_limit} requests today · {ai.data.input_limit} input and {ai.data.output_limit} output token limits</p>
+        <ul className="mt-2 divide-y divide-edge">{ai.data.providers.map((provider) => <li className="flex justify-between gap-2 py-3 text-sm" key={provider.name}>
+          <div><strong className="font-medium">{providerNames[provider.name]}</strong>
+            {provider.model && <p className="text-xs text-muted-ink">{provider.model} · {provider.requests} requests</p>}</div>
+          <span className="pill capitalize">{provider.status}</span>
+        </li>)}</ul>
+      </>}
+      <p className="mt-4 text-sm text-muted-ink">Deterministic matching continues when providers are disabled or out of quota.</p>
+    </section>
+  </div>
+}
+
+export function SettingsPage() {
+  const gmail = useResource<{ configured: boolean; connected: boolean }>('/integrations/gmail')
+  const telegram = useResource<{ configured: boolean; last_sent_at: string | null }>('/system/telegram')
+  const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null }>('/system/status')
+  const action = useMutation()
+  const callback = new URLSearchParams(window.location.search).get('gmail')
+  return <div className="grid gap-4 xl:grid-cols-2">
+    <section className="panel space-y-4">
+      <div className="flex justify-between"><h2 className="section-title">Gmail</h2><Mail className="size-4 text-muted-ink" aria-hidden /></div>
+      {callback === 'connected' && <p className="text-sm" role="status">Google authorization completed.</p>}
+      {callback === 'error' && <p className="notice-error" role="alert">Authorization did not complete. Check the configured account and permissions.</p>}
+      {gmail.error && <p className="notice-error" role="alert">{gmail.error}</p>}
+      {gmail.loading && <p className="text-sm text-muted-ink" role="status">Checking Gmail connection…</p>}
+      {gmail.data && <p className="text-sm text-muted-ink">{gmail.data.connected ? 'Owner mailbox connected.' : gmail.data.configured ? 'Ready for Google authorization.' : 'Set Gmail OAuth configuration on the server to connect.'}</p>}
+      {gmail.data?.configured && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+        const { url } = await api<{ url: string }>('/integrations/gmail/authorize', 'POST')
+        if (new URL(url).origin !== 'https://accounts.google.com') throw new Error('Unexpected Google authorization URL')
+        window.location.assign(url)
+      })}>{gmail.data.connected ? 'Reconnect Gmail' : 'Connect Gmail'}</Button>}
+      {gmail.data?.connected && <Button variant="ghost" disabled={action.busy} onClick={() => action.run(async () => {
+        await api('/integrations/gmail/disconnect', 'POST')
+        gmail.reload()
+      }, 'Gmail disconnected.')}>Disconnect</Button>}
+      {action.error && <p className="notice-error" role="alert">{action.error}</p>}
+      {action.notice && <p className="text-sm text-muted-ink" role="status">{action.notice}</p>}
+    </section>
+    <section className="panel space-y-4">
+      <div className="flex justify-between"><h2 className="section-title">System integrations</h2><Database className="size-4 text-muted-ink" aria-hidden /></div>
+      {(telegram.error || system.error) && <p role="alert" className="notice-error">{telegram.error ?? system.error}</p>}
+      {(telegram.loading || system.loading) && <p className="text-sm text-muted-ink" role="status">Checking services…</p>}
+      {telegram.data && <p className="text-sm">Telegram <span className="pill ml-1">{telegram.data.configured ? 'Configured' : 'Disabled'}</span>
+        {telegram.data.last_sent_at && <span className="mt-1 block text-xs text-muted-ink">Last notification {localDate(telegram.data.last_sent_at)}</span>}</p>}
+      {system.data && <div className="space-y-3 text-sm">
+        <p>Worker <span className={`pill ml-1 ${system.data.worker_healthy ? 'pill-green' : 'pill-amber'}`}>{system.data.worker_healthy ? 'Online' : 'Heartbeat unavailable'}</span></p>
+        <p>{system.data.last_backup_at ? `Last encrypted backup ${localDate(system.data.last_backup_at)}` : 'No successful backup recorded.'}</p>
+      </div>}
+    </section>
+  </div>
+}
+
+export function LogsPage() {
+  const logs = useResource<{ id: number; category: string; level: string; detail: string; created_at: string }[]>('/system/logs')
+  return <section className="panel">
+    <div className="flex items-center justify-between gap-2"><h2 className="section-title">Operational events</h2>
+      <Button variant="outline" disabled={logs.loading} onClick={logs.reload}><RefreshCw aria-hidden /> Refresh</Button></div>
+    {logs.error && <p className="notice-error mt-3" role="alert">{logs.error}</p>}
+    {logs.loading && <p className="empty" role="status">Loading events…</p>}
+    {logs.data?.length === 0 && <p className="empty">No operational events recorded.</p>}
+    <ul className="mt-3 divide-y divide-edge">{logs.data?.map((event) => <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3">
+      <div><p className="text-sm font-medium">{event.detail}</p><p className="text-xs text-muted-ink">{event.category} · {localDate(event.created_at)}</p></div>
+      <span className={`pill self-start capitalize ${event.level === 'error' ? 'pill-amber' : ''}`}>{event.level}</span>
+    </li>)}</ul>
+  </section>
+}

@@ -48,7 +48,7 @@ Complete tasks in order. Do not begin another task without instruction.
 - [x] T23: Build professional dashboard and analytics.
 - [x] T24: Build discovery feed, internship detail pages and review queue.
 - [x] T25: Build application Kanban, inbox and CV studio.
-- [ ] T26: Build settings, automation controls and source management.
+- [x] T26: Build settings, automation controls and source management.
 
 ## Phase 7 — Improvements
 

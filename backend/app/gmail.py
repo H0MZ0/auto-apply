@@ -250,3 +250,35 @@ def callback(
         session.rollback()
         return RedirectResponse("/settings?gmail=error", status_code=303, headers=headers)
     return RedirectResponse("/settings?gmail=connected", status_code=303, headers=headers)
+
+
+@router.post("/disconnect")
+def disconnect(session: Database) -> dict[str, bool]:
+    row = session.get(GmailConnection, "gmail", with_for_update=True)
+    if row is None:
+        return {"connected": False}
+    try:
+        config = GmailConfig.load()
+        payload = json.loads(config.cipher.decrypt(row.ciphertext))
+        with client() as http:
+            response = http.post(
+                "https://oauth2.googleapis.com/revoke",
+                data={
+                    "token": payload["refresh_token"],
+                },
+            )
+            if response.status_code != 400 or response.json().get("error") != "invalid_token":
+                response.raise_for_status()
+    except (
+        GmailUnavailable,
+        httpx.HTTPError,
+        InvalidToken,
+        ValueError,
+        KeyError,
+        TypeError,
+    ) as exc:
+        raise HTTPException(503, "Gmail revocation could not be confirmed") from exc
+    session.delete(row)
+    session.execute(delete(OAuthState))
+    session.commit()
+    return {"connected": False}

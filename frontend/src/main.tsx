@@ -1,4 +1,4 @@
-import { Activity, LayoutDashboard, LogOut, Moon, Sun, Search, ClipboardCheck, BriefcaseBusiness, Inbox, FileText, UserRound } from 'lucide-react'
+import { Activity, LayoutDashboard, LogOut, Moon, Sun, Search, ClipboardCheck, BriefcaseBusiness, Inbox, FileText, UserRound, RadioTower, Workflow, Settings, ListChecks } from 'lucide-react'
 import { StrictMode, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -6,6 +6,7 @@ import { ApplicationsPage } from './applications'
 import { InboxPage } from './inbox'
 import { ProfilePage } from './profile'
 import { StudioPage } from './studio'
+import { AutomationPage, LogsPage, SettingsPage, SourcesPage } from './settings'
 import { api, ApiError } from './api'
 import { Button } from './components/ui/button'
 import { DiscoverPage, ListingPage } from './discover'
@@ -42,6 +43,10 @@ const pages = [
   { path: '/inbox', label: 'Inbox', icon: Inbox, render: () => <InboxPage /> },
   { path: '/studio', label: 'CV Studio', icon: FileText, render: () => <StudioPage /> },
   { path: '/profile', label: 'Candidate profile', icon: UserRound, render: () => <ProfilePage /> },
+  { path: '/sources', label: 'Sources', icon: RadioTower, render: () => <SourcesPage /> },
+  { path: '/automation', label: 'Automation', icon: Workflow, render: () => <AutomationPage /> },
+  { path: '/settings', label: 'Settings', icon: Settings, render: () => <SettingsPage /> },
+  { path: '/logs', label: 'System logs', icon: ListChecks, render: () => <LogsPage /> },
 ]
 
 function PageShell({ children, title, dark, toggleTheme, signOut }: {

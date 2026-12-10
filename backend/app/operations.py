@@ -72,6 +72,42 @@ def system_status(session: Database) -> dict:
     }
 
 
+@router.get("/ai")
+def ai_status(session: Database) -> dict:
+    from zoneinfo import ZoneInfo
+
+    from app.ai.models import AIHealth, AIUsage
+    from app.ai.providers import providers
+    from app.ai.service import limit_for
+
+    day = datetime.now(ZoneInfo("Africa/Casablanca")).date()
+    counts = {
+        row.provider: row.requests
+        for row in session.scalars(select(AIUsage).where(AIUsage.day == day))
+    }
+    health = {row.provider: row for row in session.scalars(select(AIHealth))}
+    configured = {provider.name: provider.model for provider in providers()}
+    return {
+        "day": day,
+        "requests": counts.get("total", 0),
+        "daily_limit": limit_for("AI_DAILY_REQUEST_LIMIT", 25, 1000),
+        "input_limit": limit_for("AI_INPUT_TOKEN_LIMIT", 8192, 32000),
+        "output_limit": limit_for("AI_OUTPUT_TOKEN_LIMIT", 400, 2000),
+        "providers": [
+            {
+                "name": name,
+                "model": configured.get(name),
+                "status": (health[name].status if name in health else "ready")
+                if name in configured
+                else "disabled",
+                "requests": counts.get(name, 0),
+                "checked_at": health[name].checked_at if name in health else None,
+            }
+            for name in ("openrouter", "gemini", "local")
+        ],
+    }
+
+
 if __name__ == "__main__":
     with Session(get_engine()) as connection:
         raise SystemExit(0 if worker_healthy(connection) else 1)
