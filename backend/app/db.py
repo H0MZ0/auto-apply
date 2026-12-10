@@ -2,13 +2,22 @@ import os
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, Column, Float, LargeBinary, String, Table, create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session
 
 
 class Base(DeclarativeBase):
     pass
+
+
+job_table = Table(
+    "apscheduler_jobs",
+    Base.metadata,
+    Column("id", String(191), primary_key=True),
+    Column("next_run_time", Float(25), index=True),
+    Column("job_state", LargeBinary, nullable=False),
+)
 
 
 def database_url() -> str | URL:

@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T08
+Current task: T09
 
-Next task: T09
+Next task: T10
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -15,6 +15,7 @@ Next task: T09
 - T05 Implement Greenhouse and Lever public board discovery
 - T06 Store configurable ATS boards and import recruitment alerts
 - T07 Filter eligibility and deduplicate listings by canonical URL
+- T08 Run discovery in a persistent scheduler worker
 
 ## Architecture decisions
 
@@ -48,6 +49,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T08 Fifteen backend tests passed. Local Compose migrated the job store and preserved the discovery next-run time across a worker restart.
 
 - T07 Fourteen backend tests passed. AMD64 Compose migrated and backfilled 547 existing postings. PostgreSQL and Alembic schema matched.
 

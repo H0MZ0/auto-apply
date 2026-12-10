@@ -1,0 +1,85 @@
+import logging
+import os
+import signal
+from datetime import UTC, datetime
+from threading import Event
+from zoneinfo import ZoneInfo
+
+import httpx
+from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.interval import IntervalTrigger
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.db import get_engine
+from app.discovery.service import enabled_sources, scan_source
+
+logger = logging.getLogger(__name__)
+SCHEDULER_LOCK = 607_014_275
+JOB_ID = "discovery"
+
+
+def discover() -> None:
+    with Session(get_engine()) as session:
+        sources = enabled_sources(session)
+    for kind, key in sources:
+        try:
+            with Session(get_engine()) as session:
+                count = scan_source(session, kind, key)
+            if count is not None:
+                logger.info("Source %s/%s observed %d postings", kind, key, count)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            logger.exception("Discovery failed for %s/%s", kind, key)
+
+
+def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
+    job = scheduler.get_job(JOB_ID)
+    trigger = IntervalTrigger(minutes=minutes, timezone=scheduler.timezone)
+    if job is None:
+        scheduler.add_job(
+            "app.worker:discover",
+            trigger,
+            id=JOB_ID,
+            next_run_time=datetime.now(UTC),
+            coalesce=True,
+            misfire_grace_time=24 * 60 * 60,
+            max_instances=1,
+        )
+    elif job.trigger.interval != trigger.interval:
+        scheduler.reschedule_job(JOB_ID, trigger=trigger)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    minutes = int(os.getenv("DISCOVERY_INTERVAL_MINUTES", "30"))
+    if minutes < 30:
+        raise ValueError("DISCOVERY_INTERVAL_MINUTES must be at least 30")
+    stop = Event()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, lambda *_: stop.set())
+    engine = get_engine()
+    with engine.connect() as lease:
+        if not lease.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": SCHEDULER_LOCK}):
+            raise RuntimeError("Another scheduler owns the PostgreSQL lease")
+        lease.commit()
+        scheduler = BackgroundScheduler(
+            jobstores={"default": SQLAlchemyJobStore(engine=engine)},
+            timezone=ZoneInfo(os.getenv("TZ", "Africa/Casablanca")),
+        )
+        scheduler.start(paused=True)
+        try:
+            configure_schedule(scheduler, minutes)
+            scheduler.resume()
+            while not stop.wait(30):
+                lease.execute(text("SELECT 1"))
+                lease.commit()
+        finally:
+            scheduler.shutdown(wait=True)
+            if not lease.invalidated:
+                lease.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": SCHEDULER_LOCK})
+                lease.commit()
+
+
+if __name__ == "__main__":
+    main()
