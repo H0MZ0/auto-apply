@@ -10,11 +10,12 @@ from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.discovery.service import enabled_sources, scan_source
-from app.operations import record
+from app.operations import WorkerHeartbeat, record
 
 logger = logging.getLogger(__name__)
 SCHEDULER_LOCK = 607_014_275
@@ -107,10 +108,31 @@ def main() -> None:
                     coalesce=True,
                     max_instances=1,
                 )
+            if scheduler.get_job("backup") is None:
+                scheduler.add_job(
+                    "app.backup:scheduled_backup",
+                    "cron",
+                    hour=3,
+                    minute=15,
+                    id="backup",
+                    coalesce=True,
+                    max_instances=1,
+                    misfire_grace_time=86400,
+                )
             scheduler.resume()
-            while not stop.wait(30):
-                lease.execute(text("SELECT 1"))
+            while not stop.is_set():
+                heartbeat = {"checked_at": datetime.now(UTC)}
+                lease.execute(
+                    insert(WorkerHeartbeat)
+                    .values(id=1, **heartbeat)
+                    .on_conflict_do_update(
+                        index_elements=[WorkerHeartbeat.id],
+                        set_=heartbeat,
+                    )
+                )
                 lease.commit()
+                if stop.wait(20):
+                    break
         finally:
             scheduler.shutdown(wait=True)
             if not lease.invalidated:

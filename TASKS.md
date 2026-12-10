@@ -41,7 +41,7 @@ Complete tasks in order. Do not begin another task without instruction.
 - [ ] T19 (live Telegram validation pending): Add Telegram notifications and emergency pause.
 - [x] T20: Validate security, persistence, failure handling and complete end-to-end dry-run.
 - [ ] T21 (OCI deployment authorization pending): Deploy the MVP to Oracle Cloud using Docker Compose.
-- [ ] T22: Validate backups, monitoring and restart recovery.
+- [x] T22: Validate backups, monitoring and restart recovery.
 
 ## Phase 6 — Professional frontend
 

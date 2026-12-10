@@ -35,3 +35,14 @@ For the full local dry-run check, install Chromium with `(cd frontend && npx pla
    ```
 
 Caddy requests and renews HTTPS certificates. The stack keeps the database and Caddy state in named volumes and bounds container resources and log sizes. Re-run the deployment script for updates after backing up the database. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+
+### Backups and recovery
+
+Generate an age identity on a trusted machine with `age-keygen -o recovery.key`. Keep the private key offline and set `BACKUP_AGE_RECIPIENT` to the printed public recipient. The worker creates encrypted PostgreSQL archives at 03:15 Casablanca time and keeps the latest 14 by default. Copy archives from the private backup volume to independent storage and back up the credential encryption key separately.
+
+```sh
+docker compose -p internship-hunter -f compose.yaml -f compose.oci.yaml exec -T worker python -m app.backup create
+./scripts/restore-backup.sh ./snapshot.dump.age ./recovery.key internship_recovery
+```
+
+Restore creates a separate database on the existing PostgreSQL service. Review the restored data, set `POSTGRES_DB=internship_recovery`, and run the deployment command to switch after you have confirmed the restore. The restored database clears browser sessions, pauses application delivery, disables autonomous authorization and preserves uncertain deliveries for manual review.

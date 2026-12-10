@@ -1,5 +1,5 @@
 x-database-env: &database-env
-  POSTGRES_DB: internship
+  POSTGRES_DB: ${POSTGRES_DB:-internship}
   POSTGRES_USER: internship
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
@@ -12,7 +12,7 @@ services:
     networks: [database]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "internship", "-d", "internship"]
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 3s
       timeout: 3s
       retries: 15
@@ -93,6 +93,17 @@ services:
       LOCAL_INFERENCE_MODEL: ${LOCAL_INFERENCE_MODEL:-local}
       TZ: ${TZ:-Africa/Casablanca}
       DISCOVERY_INTERVAL_MINUTES: ${DISCOVERY_INTERVAL_MINUTES:-30}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - backups:/backups
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.operations"]
+      interval: 25s
+      start_interval: 2s
+      start_period: 20s
+      timeout: 5s
+      retries: 4
     networks: [default, database]
     restart: unless-stopped
     depends_on:
@@ -115,3 +126,4 @@ networks:
 
 volumes:
   postgres:
+  backups:
