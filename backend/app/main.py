@@ -11,6 +11,7 @@ from app.discovery.router import router as discovery_router
 from app.documents import router as documents_router
 from app.gmail import router as gmail_router
 from app.inbox import router as inbox_router
+from app.notifications import router as operations_router
 from app.profile import router as profile_router
 
 app = FastAPI(title="Internship Hunter AI", docs_url=None, redoc_url=None, openapi_url=None)
@@ -23,6 +24,7 @@ app.include_router(documents_router)
 app.include_router(delivery_router)
 app.include_router(gmail_router)
 app.include_router(inbox_router)
+app.include_router(operations_router)
 
 
 @app.get("/api/health")

@@ -8,10 +8,13 @@ from app.discovery.models import CompanySource, Posting, PostingReview
 from app.documents import Document
 from app.gmail import GmailConnection, OAuthState
 from app.inbox import AlertImport, InboxMessage
+from app.notifications import TelegramDelivery
+from app.operations import SystemEvent
 from app.profile import CandidateRecord
 
 assert CandidateRecord.metadata is Base.metadata
 assert Document.metadata is Base.metadata
+assert all(model.metadata is Base.metadata for model in (SystemEvent, TelegramDelivery))
 assert all(model.metadata is Base.metadata for model in (LoginWindow, OwnerSession))
 assert all(model.metadata is Base.metadata for model in (AlertImport, InboxMessage))
 assert all(model.metadata is Base.metadata for model in (GmailConnection, OAuthState))

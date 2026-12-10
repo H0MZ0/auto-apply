@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.discovery.service import enabled_sources, scan_source
+from app.operations import record
 
 logger = logging.getLogger(__name__)
 SCHEDULER_LOCK = 607_014_275
@@ -29,8 +30,16 @@ def discover() -> None:
                 count = scan_source(session, kind, key)
             if count is not None:
                 logger.info("Source %s/%s observed %d postings", kind, key, count)
+                with Session(get_engine()) as session:
+                    record(
+                        session, "discovery", f"Scanned {kind}/{key}. Observed {count} postings."
+                    )
+                    session.commit()
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
-            logger.exception("Discovery failed for %s/%s", kind, key)
+            logger.warning("Discovery failed for %s/%s", kind, key)
+            with Session(get_engine()) as session:
+                record(session, "discovery", f"Discovery failed for {kind}/{key}", level="error")
+                session.commit()
 
 
 def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
@@ -52,6 +61,7 @@ def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     minutes = int(os.getenv("DISCOVERY_INTERVAL_MINUTES", "30"))
     if minutes < 30:
         raise ValueError("DISCOVERY_INTERVAL_MINUTES must be at least 30")
@@ -85,6 +95,15 @@ def main() -> None:
                     "interval",
                     minutes=15,
                     id="gmail",
+                    coalesce=True,
+                    max_instances=1,
+                )
+            if scheduler.get_job("telegram") is None:
+                scheduler.add_job(
+                    "app.notifications:deliver",
+                    "interval",
+                    minutes=5,
+                    id="telegram",
                     coalesce=True,
                     max_instances=1,
                 )

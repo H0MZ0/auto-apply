@@ -20,6 +20,7 @@ from app.applications.submission import application_materials, build_message
 from app.applications.tracking import ApplicationView, get_application, move, router
 from app.db import get_engine
 from app.discovery.matching import get_listing
+from app.operations import record
 from app.profile import Database, ProfileModel
 
 logger = logging.getLogger(__name__)
@@ -107,6 +108,13 @@ def authorize_automation(
         raise HTTPException(422, "Set live automation explicitly and confirm activation")
     flags = control(session, lock=True)
     flags.auto_authorized = value.enabled
+    record(
+        session,
+        "automation",
+        "Owner authorized autonomous delivery"
+        if value.enabled
+        else "Owner disabled autonomous delivery",
+    )
     session.commit()
     return automation_state(session)
 
@@ -296,3 +304,25 @@ def process_applications() -> None:
                 break
             if exc.status_code not in {409, 422}:
                 raise
+
+
+class PauseApplications(ProfileModel):
+    paused: bool
+    confirmation: str = ""
+
+
+@router.put("/automation/pause")
+def set_pause(value: PauseApplications, request: Request, session: Database) -> Automation:
+    require_owner(request)
+    if not value.paused and value.confirmation != "RESUME APPLICATIONS":
+        raise HTTPException(422, "Confirm resuming application delivery")
+    flags = control(session, lock=True)
+    if flags.paused != value.paused:
+        flags.paused = value.paused
+        record(
+            session,
+            "automation",
+            "Owner paused applications" if value.paused else "Owner resumed applications",
+        )
+    session.commit()
+    return automation_state(session)

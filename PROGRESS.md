@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T19
+Current task: T20
 
-Next task: T20
+Next task: T21
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -26,6 +26,7 @@ Next task: T20
 - T16 Gate live application delivery and prevent retries after uncertainty
 - T17 Sync Gmail alerts and classify employer replies
 - T18 Protect private data with owner authentication and add a live dashboard
+- T19 Add audited emergency pause and Telegram notifications
 
 ## Architecture decisions
 
@@ -44,6 +45,9 @@ Next task: T20
 - **Hosted free tiers remain unverified.** No Gemini or OpenRouter API key was available. The proof of concept uses the Apache-2.0 Qwen2.5 0.5B Instruct Q4_K_M model with llama.cpp on the local CPU. It uses synthetic data, needs no credentials and incurs no inference API fee. [Qwen model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp)
 
 ## Required credentials
+
+Telegram delivery requires a bot token and the owner’s private chat ID. Emergency pause and audit storage passed locally. Telegram API behavior was tested with simulated responses.
+
 
 Live Gmail OAuth needs an authorized Google Cloud Web OAuth client, registered callback URL, owner mailbox, and a Fernet encryption key. The callback, refresh path, account binding and encrypted storage are implemented. No account grant was available to verify live.
 
@@ -65,6 +69,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T19 Thirty backend tests passed. Live Compose verified authenticated pause and audit persistence and matched Alembic. Telegram delivery was tested with a simulated response.
 
 - T18 Backend tests, frontend typecheck and production build passed. Compose verified unauthenticated and cross-origin denial, owner sign-in, authenticated access, logout and Alembic schema.
 
