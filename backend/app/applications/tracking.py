@@ -41,6 +41,9 @@ class ApplicationView(BaseModel):
     email_id: int | None
     recipient: str | None
     recipient_evidence: str | None
+    manual_only: bool
+    queue_reason: str | None
+    destination_quote: str | None
     gmail_thread_id: str | None
 
 
@@ -73,7 +76,7 @@ class HistoricalApplication(ProfileModel):
 
 
 def get_application(session: Session, application_id: int, *, lock: bool = False) -> Application:
-    item = session.get(Application, application_id, with_for_update=lock)
+    item = session.get(Application, application_id, with_for_update=lock, populate_existing=lock)
     if item is None:
         raise HTTPException(404, "Application not found")
     return item
@@ -186,6 +189,28 @@ def change_status(application_id: int, value: ChangeStatus, session: Database) -
     item = get_application(session, application_id, lock=True)
     if value.status not in MANUAL_TRANSITIONS.get(item.status, ()):
         raise HTTPException(409, "This application state change is unavailable")
+    item.package_key = item.approved_package = None
+    item.manual_only = True
     move(session, item, value.status, "owner", value.evidence)
+    session.commit()
+    return ApplicationView.model_validate(item)
+
+
+@router.get("/{application_id:int}")
+def application_detail(application_id: int, session: Database) -> ApplicationView:
+    return ApplicationView.model_validate(get_application(session, application_id))
+
+
+class ManualOnly(ProfileModel):
+    enabled: bool
+
+
+@router.put("/{application_id:int}/manual-only")
+def manual_only(application_id: int, value: ManualOnly, session: Database) -> ApplicationView:
+    item = get_application(session, application_id, lock=True)
+    item.manual_only = value.enabled
+    append_event(
+        session, item, "owner", "Manual-only flag " + ("enabled" if value.enabled else "disabled")
+    )
     session.commit()
     return ApplicationView.model_validate(item)

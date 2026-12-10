@@ -18,7 +18,9 @@ router = APIRouter(prefix="/api", tags=["discovery"])
 class CompanyBoard(SourceSpec):
     kind: BoardKind
     enabled: bool = True
-    official_domain: str | None = Field(default=None, max_length=253, pattern=r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$")
+    official_domain: str | None = Field(
+        default=None, max_length=253, pattern=r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$"
+    )
 
 
 class BoardHealth(CompanyBoard):

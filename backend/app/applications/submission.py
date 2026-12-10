@@ -114,6 +114,8 @@ def prepare(application_id: int, request: Preparation, session: Database) -> App
         raise HTTPException(
             422, "Confirm a published recruiting address and provide its HTTPS evidence"
         )
+    item.prepared_by_worker = False
+    item.package_key = item.approved_package = item.queue_reason = item.next_attempt_at = None
     item.cv_id = request.cv_id
     item.email_id = request.email_id
     item.recipient = request.recipient

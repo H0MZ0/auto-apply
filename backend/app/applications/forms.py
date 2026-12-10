@@ -95,6 +95,7 @@ def inspect_form(
     original = session.get(Posting, item.posting_id)
     if original is None or original.url_hash != item.url_hash:
         raise HTTPException(409, "The original posting changed before delivery")
+    current_listing(session, item.posting_id, lock=False)
     source = posting.job.source
     if source.kind != "greenhouse":
         raise HTTPException(422, "Use the original employer form for this source")
@@ -141,10 +142,6 @@ def inspect_form(
             answers["email"] = TypeAdapter(EmailStr).validate_python(answers["email"])
         except ValidationError:
             blockers.append("The verified candidate email is invalid.")
-    try:
-        current_listing(session, item.posting_id)
-    except HTTPException as exc:
-        blockers.append(str(exc.detail))
     fingerprint = sha256(
         json.dumps(
             {
@@ -226,7 +223,7 @@ def deliver_form(
         raise HTTPException(409, "The candidate profile changed during form review")
     if item.status not in {"draft", "pending_review", "approved", "dry_run"}:
         raise HTTPException(409, "This application has already been attempted or closed")
-    if not reserve_dispatch(session, policy.daily_limit):
+    if not reserve_dispatch(session, policy.daily_limit, item.company):
         raise HTTPException(429, "Daily application limit reached")
     attachment = cv.content
     item.cv_id = cv.id

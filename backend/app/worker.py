@@ -75,6 +75,7 @@ def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
 
 def configure_periodic(scheduler: BackgroundScheduler) -> None:
     intervals = (
+        ("preparation", "app.applications.preparation:prepare_recent", "PREPARATION_INTERVAL_MINUTES", 5),
         (
             "applications",
             "app.applications.delivery:process_applications",

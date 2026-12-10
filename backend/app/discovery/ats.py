@@ -23,7 +23,7 @@ def fetch_json(client: httpx.Client, url: str, params: dict[str, str | int]) -> 
         try:
             return _read_json(client, url, params, remaining, deadline)
         except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPStatusError) as exc:
-            delay = 2 ** attempt
+            delay = 2**attempt
             if isinstance(exc, httpx.HTTPStatusError):
                 if exc.response.status_code not in {429, 502, 503, 504}:
                     raise
@@ -38,7 +38,9 @@ def fetch_json(client: httpx.Client, url: str, params: dict[str, str | int]) -> 
 
 
 def _read_json(client, url, params, remaining, deadline):
-    with client.stream("GET", url, params=params, follow_redirects=False, timeout=min(remaining, 20)) as response:
+    with client.stream(
+        "GET", url, params=params, follow_redirects=False, timeout=min(remaining, 20)
+    ) as response:
         response.raise_for_status()
         data = bytearray()
         for chunk in response.iter_bytes(chunk_size=64 * 1024):

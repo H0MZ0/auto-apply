@@ -33,6 +33,9 @@ trap cleanup EXIT
 compose up --build -d --wait
 compose exec -T backend alembic check
 (cd frontend && npm run test:e2e)
+compose exec -T db createdb -U internship v2_pipeline_fixture
+compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend alembic upgrade head
+compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend python - < scripts/verify-preparation.py
 compose restart db worker
 compose up -d --wait
 compose exec -T db psql -U internship -d internship -Atc   "SELECT status FROM applications WHERE company='Example'" | grep -qx dry_run

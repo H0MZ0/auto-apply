@@ -9,8 +9,12 @@ import { useMutation, useResource } from './resources'
 import { localDate, statusName, type Application, type DocumentVersion } from './types'
 
 const lanes = [
-  { label: 'Preparation', states: ['draft', 'pending_review', 'approved', 'dry_run'] },
-  { label: 'Submitted', states: ['sending', 'submitted', 'uncertain'] },
+  { label: 'Preparation', states: ['draft', 'dry_run'] },
+  { label: 'Owner review', states: ['pending_review'] },
+  { label: 'Approved', states: ['approved'] },
+  { label: 'Sending', states: ['sending'] },
+  { label: 'Uncertain', states: ['uncertain'] },
+  { label: 'Submitted', states: ['submitted'] },
   { label: 'Conversations', states: ['replied', 'interview'] },
   { label: 'Outcomes', states: ['offer', 'rejected', 'withdrawn'] },
 ]
@@ -44,6 +48,12 @@ function ApplicationDetail({ application: item, onChange }: { application: Appli
       <div><h2 className="section-title">{item.title}</h2><p className="mt-1 text-sm text-muted-ink">{item.company}</p></div>
       <span className={`pill capitalize ${item.status === 'uncertain' ? 'pill-amber' : ''}`}>{statusName(item.status)}</span>
     </div>
+    {item.queue_reason && <p role="status" className="notice-error">{item.queue_reason}</p>}
+    {item.destination_quote && <blockquote className="text-sm">{item.destination_quote}</blockquote>}
+    <label className="field-label"><input type="checkbox" checked={item.manual_only} disabled={action.busy} onChange={event => {
+      const enabled = event.target.checked
+      void run(() => api(`/applications/${item.id}/manual-only`, 'PUT', { enabled }), 'Application policy saved.')
+    }} /> Manual delivery only</label>
     {item.recipient && <p className="text-sm text-muted-ink">Recruitment address {item.recipient}</p>}
     {item.posting_id && <div className="flex flex-wrap gap-2">
       <Button asChild variant="outline"><Link to={`/studio?posting=${item.posting_id}`}><PencilLine aria-hidden /> Open CV Studio</Link></Button>
@@ -115,7 +125,8 @@ export function ApplicationsPage() {
   const [query, setQuery] = useSearchParams()
   const id = Number(query.get('id'))
   const history = useMutation()
-  const selected = applications.data?.find((item) => item.id === id)
+  const detail = useResource<Application>(id > 0 ? `/applications/${id}` : null)
+  const selected = detail.data
   return <div className="space-y-5">
     {applications.error && <p className="notice-error" role="alert">{applications.error}</p>}
     {applications.loading && <Loading label="Loading applications…" />}
@@ -135,7 +146,8 @@ export function ApplicationsPage() {
         </section>
       })}
     </div>
-    {selected && <ApplicationDetail key={selected.id} application={selected} onChange={applications.reload} />}
+    {detail.error && <p role="alert" className="notice-error">{detail.error}</p>}
+    {selected && <ApplicationDetail key={selected.id} application={selected} onChange={() => { applications.reload(); detail.reload() }} />}
     <details className="panel"><summary className="cursor-pointer text-sm font-semibold">Import a previous application</summary>
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
         event.preventDefault()

@@ -81,25 +81,55 @@ def scan_source(session: Session, kind: str, key: str) -> int | None:
 
     marker = scan_deadline.set(monotonic() + 120)
     try:
-        with httpx.Client(timeout=20, trust_env=False, headers={"User-Agent": "InternshipHunter/0.2"}) as client:
+        with httpx.Client(
+            timeout=20, trust_env=False, headers={"User-Agent": "InternshipHunter/0.2"}
+        ) as client:
             jobs = ATS_ADAPTERS[kind].discover(source, client)
         profile = read_profile(session)
         candidates = [job for job in jobs if internship_candidate(job)]
-        qualified = sum(deterministic_match(derive_evidence(job), profile, True).status == "eligible" for job in candidates)
+        qualified = sum(
+            deterministic_match(derive_evidence(job), profile, True).status == "eligible"
+            for job in candidates
+        )
         ids = save_postings(session, jobs, commit=False)
-        session.execute(update(Posting).where(
-            Posting.source_kind == kind, Posting.source_key == key,
-            Posting.last_seen_at < now, Posting.active.is_(True),
-        ).values(active=False))
-        session.execute(update(CompanySource).where(CompanySource.kind == kind, CompanySource.key == key)
-            .values(last_success_at=datetime.now(UTC), last_error=None, failure_streak=0,
-                    observed_count=len(ids), intern_count=len(candidates), qualified_count=qualified))
+        session.execute(
+            update(Posting)
+            .where(
+                Posting.source_kind == kind,
+                Posting.source_key == key,
+                Posting.last_seen_at < now,
+                Posting.active.is_(True),
+            )
+            .values(active=False)
+        )
+        session.execute(
+            update(CompanySource)
+            .where(CompanySource.kind == kind, CompanySource.key == key)
+            .values(
+                last_success_at=datetime.now(UTC),
+                last_error=None,
+                failure_streak=0,
+                observed_count=len(ids),
+                intern_count=len(candidates),
+                qualified_count=qualified,
+            )
+        )
         session.commit()
     except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as exc:
         session.rollback()
-        reason = f"Provider HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else type(exc).__name__
-        session.execute(update(CompanySource).where(CompanySource.kind == kind, CompanySource.key == key)
-            .values(last_error=f"{reason}. Check board identity, availability and supported response format.", failure_streak=CompanySource.failure_streak + 1))
+        reason = (
+            f"Provider HTTP {exc.response.status_code}"
+            if isinstance(exc, httpx.HTTPStatusError)
+            else type(exc).__name__
+        )
+        session.execute(
+            update(CompanySource)
+            .where(CompanySource.kind == kind, CompanySource.key == key)
+            .values(
+                last_error=f"{reason}. Check board identity, availability and supported response format.",
+                failure_streak=CompanySource.failure_streak + 1,
+            )
+        )
         session.commit()
         raise ValueError("Scan incomplete; previous postings retained.") from exc
     finally:

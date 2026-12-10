@@ -15,6 +15,7 @@ export const sourceName: Record<Source['kind'], string> = {
 
 type Automation = {
   dry_run: boolean
+  preparation_enabled: boolean
   automatic_enabled: boolean
   owner_authorized: boolean
   paused: boolean
@@ -113,6 +114,10 @@ export function AutomationPage() {
           <span className="pill">{controls.paused ? 'Paused' : 'Available'}</span>
           <span className="pill">{controls.owner_authorized ? 'Autonomous authorized' : 'Autonomous off'}</span>
         </div>
+        <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+          await api('/applications/automation/preparation', 'PUT', { enabled: !controls.preparation_enabled })
+          automation.reload()
+        }, 'Preparation setting saved.')}>{controls.preparation_enabled ? 'Disable' : 'Enable'} background preparation</Button>
         <p className="text-sm text-muted-ink">Minimum autonomous score {controls.minimum_score}/100 · Daily attempt limit {controls.daily_limit}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant={controls.paused ? 'outline' : 'danger'} disabled={action.busy} onClick={() => action.run(async () => {

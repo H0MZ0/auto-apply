@@ -10,16 +10,24 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import gmail
-from app.applications.models import Application, ApplicationControl, DispatchUsage
+from app.applications.destination import resolve_destination
+from app.applications.models import (
+    Application,
+    ApplicationControl,
+    CompanyDispatchUsage,
+    DispatchUsage,
+    PreparationResult,
+)
 from app.applications.readiness import current_listing
 from app.applications.submission import application_materials, build_message, package_digest
 from app.applications.tracking import ApplicationView, get_application, move, router
 from app.db import get_engine
+from app.discovery.models import CompanySource
 from app.operations import record
 from app.profile import Database, ProfileModel
 
@@ -52,6 +60,7 @@ class DeliveryPolicy:
 class Automation(ProfileModel):
     dry_run: bool
     automatic_enabled: bool
+    preparation_enabled: bool
     owner_authorized: bool
     paused: bool
     minimum_score: int
@@ -64,7 +73,7 @@ class AuthorizeAutomation(ProfileModel):
 
 
 def control(session: Session, *, lock: bool = False) -> ApplicationControl:
-    flags = session.get(ApplicationControl, 1, with_for_update=lock)
+    flags = session.get(ApplicationControl, 1, with_for_update=lock, populate_existing=lock)
     if flags is None:
         raise HTTPException(503, "Application controls are unavailable")
     return flags
@@ -76,6 +85,7 @@ def automation_state(session: Session) -> Automation:
     return Automation(
         dry_run=policy.dry_run,
         automatic_enabled=policy.auto_enabled,
+        preparation_enabled=flags.preparation_enabled,
         owner_authorized=flags.auto_authorized,
         paused=flags.paused,
         minimum_score=policy.minimum_score,
@@ -119,10 +129,49 @@ def authorize_automation(
     return automation_state(session)
 
 
-def reserve_dispatch(session: Session, limit: int) -> bool:
+class PreparationSetting(ProfileModel):
+    enabled: bool
+
+
+@router.put("/automation/preparation")
+def set_preparation(value: PreparationSetting, session: Database) -> Automation:
+    flags = control(session, lock=True)
+    flags.preparation_enabled = value.enabled
+    record(
+        session,
+        "automation",
+        "Owner "
+        + ("enabled" if value.enabled else "disabled")
+        + " background package preparation.",
+    )
+    session.commit()
+    return automation_state(session)
+
+
+def reserve_dispatch(session: Session, limit: int, company: str) -> bool:
     if limit <= 0:
         return False
     today = datetime.now(ZoneInfo("Africa/Casablanca")).date()
+    try:
+        company_limit = int(os.getenv("AUTO_APPLY_COMPANY_LIMIT", "2"))
+    except ValueError:
+        company_limit = 0
+    normalized = " ".join(company.casefold().split())
+    if (
+        company_limit <= 0
+        or session.scalar(
+            insert(CompanyDispatchUsage)
+            .values(day=today, company=normalized, attempts=1)
+            .on_conflict_do_update(
+                index_elements=[CompanyDispatchUsage.day, CompanyDispatchUsage.company],
+                set_={"attempts": CompanyDispatchUsage.attempts + 1},
+                where=CompanyDispatchUsage.attempts < company_limit,
+            )
+            .returning(CompanyDispatchUsage.attempts)
+        )
+        is None
+    ):
+        raise HTTPException(409, "Company daily application limit reached")
     statement = insert(DispatchUsage).values(day=today, attempts=1)
     return (
         session.scalar(
@@ -181,9 +230,12 @@ def send_and_verify(http: httpx.Client, token: str, message: EmailMessage) -> tu
 def dispatch(session: Session, application_id: int, *, automatic: bool) -> ApplicationView:
     policy = DeliveryPolicy.load()
     check_gates(policy, control(session), automatic=automatic)
-    statuses = {"approved"}
-    if get_application(session, application_id).status not in statuses:
+    statuses = {"draft", "approved"} if automatic else {"approved"}
+    preliminary = get_application(session, application_id)
+    if preliminary.status not in statuses:
         raise HTTPException(409, "This application is not approved or has already been attempted")
+    current_listing(session, preliminary.posting_id, lock=False)
+    session.rollback()
     try:
         sender = gmail.GmailConfig.load().owner_email
         token = gmail.access_token(session)
@@ -196,25 +248,34 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
         raise HTTPException(409, "This application is not approved or has already been attempted")
     listing = current_listing(session, item.posting_id)
     cv, draft = application_materials(session, item)
-    if item.approved_package != package_digest(item, listing):
-        raise HTTPException(409, "Approval is stale. Review and approve the current package.")
-    verification = listing.verification
-    owner_verified = bool(
-        verification
-        and verification.paid is True
-        and verification.duration_months
-        and (
-            verification.workplace == "remote"
-            and verification.eligible_countries
-            or verification.workplace in {"onsite", "hybrid"}
-            and verification.location
+    package = package_digest(item, listing)
+    if item.status == "approved":
+        if item.approved_package != package:
+            raise HTTPException(409, "Approval is stale. Review and approve the current package.")
+    else:
+        prepared = session.get(PreparationResult, item.posting_id)
+        if (
+            not automatic
+            or not item.prepared_by_worker
+            or not prepared
+            or prepared.status != "auto_ready"
+            or item.package_key != package
+        ):
+            raise HTTPException(409, "Package is awaiting owner review")
+    if automatic:
+        if item.manual_only or listing.match.score < policy.minimum_score:
+            raise HTTPException(
+                422, "Application requires manual review or a higher technical score"
+            )
+        board = session.get(
+            CompanySource, (listing.job.source.kind, listing.job.source.key), with_for_update=True
         )
-    )
-    if automatic and (not owner_verified or listing.match.score < policy.minimum_score):
-        raise HTTPException(
-            422, "Application does not meet verified eligibility or score requirements"
-        )
-    if not reserve_dispatch(session, policy.daily_limit):
+        if not board or not board.enabled:
+            raise HTTPException(422, "The employer source is disabled or unverified")
+        address, _ = resolve_destination(listing.job.description, board.official_domain)
+        if address != item.recipient:
+            raise HTTPException(422, "Recruitment destination requires owner review")
+    if not reserve_dispatch(session, policy.daily_limit, item.company):
         raise HTTPException(429, "Daily application limit reached")
 
     message = build_message(item, cv, draft, sender=sender)
@@ -293,7 +354,23 @@ def process_applications() -> None:
             session.scalars(
                 select(Application.id)
                 .where(
-                    Application.status == "approved",
+                    Application.manual_only.is_(False),
+                    or_(
+                        Application.next_attempt_at.is_(None),
+                        Application.next_attempt_at <= datetime.now(UTC),
+                    ),
+                    or_(
+                        Application.status == "approved",
+                        and_(
+                            Application.status == "draft",
+                            Application.package_key.is_not(None),
+                            Application.posting_id.in_(
+                                select(PreparationResult.posting_id).where(
+                                    PreparationResult.status == "auto_ready"
+                                )
+                            ),
+                        ),
+                    ),
                 )
                 .order_by(Application.id)
                 .limit(100)
@@ -310,6 +387,15 @@ def process_applications() -> None:
                 break
             if exc.status_code not in {409, 422}:
                 raise
+            with Session(engine) as session:
+                item = get_application(session, application_id, lock=True)
+                if item.status in {"draft", "approved"}:
+                    item.queue_reason = str(exc.detail)
+                    item.queue_attempts += 1
+                    item.next_attempt_at = datetime.now(UTC) + timedelta(
+                        hours=min(24, 2 ** min(item.queue_attempts, 5))
+                    )
+                    session.commit()
 
 
 class PauseApplications(ProfileModel):

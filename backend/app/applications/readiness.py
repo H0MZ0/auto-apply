@@ -8,14 +8,14 @@ from app.discovery.models import Posting, PostingReview
 from app.profile import CandidateRecord, read_profile
 
 
-def current_listing(session: Session, posting_id: int) -> Listing:
+def current_listing(session: Session, posting_id: int, *, lock: bool = True) -> Listing:
     """Serialize the final reservation with employer updates and changes to owner evidence."""
-    posting = session.get(Posting, posting_id, populate_existing=True, with_for_update=True)
+    posting = session.get(Posting, posting_id, populate_existing=True, with_for_update=lock)
     if posting is None:
         raise HTTPException(409, "Original listing is unavailable")
-    session.get(CandidateRecord, 1, populate_existing=True, with_for_update=True)
+    session.get(CandidateRecord, 1, populate_existing=True, with_for_update=lock)
     review = session.get(
-        PostingReview, posting.url_hash, populate_existing=True, with_for_update=True
+        PostingReview, posting.url_hash, populate_existing=True, with_for_update=lock
     )
     current = listing(posting, read_profile(session), review)
     issues = list(current.match.reasons)
