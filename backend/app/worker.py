@@ -11,6 +11,7 @@ from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.util import ref_to_obj
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -24,14 +25,18 @@ SCHEDULER_LOCK = 607_014_275
 JOB_ID = "discovery"
 
 
-def discover() -> None:
+def discover() -> dict:
+    observed = failures = skipped = 0
     with Session(get_engine()) as session:
         sources = enabled_sources(session)
     for kind, key in sources:
         try:
             with Session(get_engine()) as session:
                 count = scan_source(session, kind, key)
-            if count is not None:
+            if count is None:
+                skipped += 1
+            else:
+                observed += count
                 logger.info("Source %s/%s observed %d postings", kind, key, count)
                 with Session(get_engine()) as session:
                     record(
@@ -39,10 +44,36 @@ def discover() -> None:
                     )
                     session.commit()
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            failures += 1
             logger.warning("Discovery failed for %s/%s", kind, key)
             with Session(get_engine()) as session:
                 record(session, "discovery", f"Discovery failed for {kind}/{key}", level="error")
                 session.commit()
+
+    return {
+        "sources": len(sources),
+        "postings": observed,
+        "failed": failures,
+        "skipped": skipped,
+        "note": "Configure an approved board" if not sources else "",
+    }
+
+
+def observed_job(job_id: str, callback: str):
+    with Session(get_engine()) as session:
+        values = {
+            "status": "running",
+            "started_at": datetime.now(UTC),
+            "finished_at": None,
+            "metrics": None,
+        }
+        session.execute(
+            insert(JobHealth)
+            .values(name=job_id, **values)
+            .on_conflict_do_update(index_elements=[JobHealth.name], set_=values)
+        )
+        session.commit()
+    return ref_to_obj(callback)()
 
 
 def register(
@@ -57,8 +88,9 @@ def register(
     if job is None:
         start = {"next_run_time": datetime.now(UTC)} if immediate else {}
         scheduler.add_job(
-            callback,
+            "app.worker:observed_job",
             trigger,
+            args=(job_id, callback),
             id=job_id,
             coalesce=True,
             max_instances=1,
@@ -67,6 +99,8 @@ def register(
         )
     elif str(job.trigger) != str(trigger) or job.trigger.timezone != trigger.timezone:
         scheduler.reschedule_job(job_id, trigger=trigger)
+    if job and (job.func_ref != "app.worker:observed_job" or job.args != (job_id, callback)):
+        scheduler.modify_job(job_id, func="app.worker:observed_job", args=(job_id, callback))
 
 
 def configure_schedule(scheduler: BackgroundScheduler, minutes: int) -> None:
@@ -103,6 +137,7 @@ def configure_periodic(scheduler: BackgroundScheduler) -> None:
             IntervalTrigger(minutes=minutes, timezone=scheduler.timezone),
         )
     for job_id, callback, variable, default in (
+        ("retention", "app.operations:trim_diagnostics", "RETENTION_TIME", "04:15"),
         ("backup", "app.backup:scheduled_backup", "BACKUP_TIME", "03:15"),
         ("daily", "app.followups:daily_summary", "DAILY_SUMMARY_TIME", "18:00"),
     ):
@@ -122,7 +157,13 @@ def record_job_health(event) -> None:
     now = datetime.now(UTC)
     values = {"status": state, "finished_at": now}
     if state == "ran":
-        values["last_success_at"] = now
+        result = getattr(event, "retval", None)
+        if isinstance(result, dict):
+            values["metrics"] = result
+        if isinstance(result, dict) and result.get("failed"):
+            values["status"] = "degraded"
+        else:
+            values["last_success_at"] = now
     with Session(get_engine()) as session:
         session.execute(
             insert(JobHealth)

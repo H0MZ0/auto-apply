@@ -7,7 +7,7 @@ import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
 import { localDate } from './types'
 
-type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu' | 'smartrecruiters' | 'smartrecruiters_ma' | 'ashby'; key: string; company: string; enabled: boolean; official_domain: string | null; observed_count: number; intern_count: number; qualified_count: number; last_success_at: string | null; last_error: string | null; failure_streak: number }
+type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu' | 'smartrecruiters' | 'smartrecruiters_ma' | 'ashby'; key: string; company: string; enabled: boolean; official_domain: string | null; observed_count: number; intern_count: number; qualified_count: number; last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; failure_streak: number }
 export const sourceName: Record<Source['kind'], string> = {
   greenhouse: 'Greenhouse', lever: 'Lever', lever_eu: 'Lever EU',
   smartrecruiters: 'SmartRecruiters', smartrecruiters_ma: 'SmartRecruiters Morocco', ashby: 'Ashby',
@@ -19,6 +19,8 @@ type Automation = {
   automatic_enabled: boolean
   owner_authorized: boolean
   paused: boolean
+  company_limit:number
+  mode:string
   minimum_score: number
   daily_limit: number
 }
@@ -54,7 +56,15 @@ export function SourcesPage() {
     {leads.error && <p role="alert" className="notice-error">{leads.error}</p>}
     {!!leads.data?.length && <section className="panel space-y-3"><h2 className="section-title">Discovery suggestions</h2>
       {leads.data.map(lead => <article key={lead.key}><a className="underline" href={lead.url} rel="noreferrer" target="_blank">{lead.title} · {lead.origin}</a>
-        <p className="text-sm">{lead.detail}</p>{lead.board && <p className="text-xs">Board reference: {lead.board}</p>}
+        <p className="text-sm">{lead.detail}</p>{lead.board && <p className="text-xs">Board reference: {lead.board} <Button variant="ghost" onClick={()=>{
+          const [kind,key]=lead.board!.split(':')
+          const form=formRef.current
+          if(!form) return
+          form.reset()
+          ;(form.elements.namedItem('kind') as HTMLSelectElement).value=kind
+          ;(form.elements.namedItem('key') as HTMLInputElement).value=key
+          ;(form.elements.namedItem('company') as HTMLInputElement).focus()
+        }}>Review employer and board</Button></p>}
         <Button variant="ghost" disabled={change.busy} onClick={() => change.run(async () => { await api(`/leads/${lead.key}/dismiss`, 'POST'); leads.reload() }, 'Suggestion dismissed.')}>Dismiss</Button></article>)}
     </section>}
     <form ref={formRef} className="panel space-y-4" onSubmit={(event) => {
@@ -115,6 +125,10 @@ export function SourcesPage() {
           <p className="text-xs text-muted-ink">{source.last_success_at ? `Last complete scan ${localDate(source.last_success_at)} · ${source.observed_count} postings · ${source.intern_count} internships · ${source.qualified_count} eligible before owner reviews` : 'No successful scan yet'}</p>
           {source.last_error && <p className="text-sm" role="alert">{source.last_error} ({source.failure_streak} consecutive failures)</p>}</div>
         <div className="flex gap-2">
+          {!source.enabled && !source.last_attempt_at && <Button variant="ghost" disabled={change.busy} onClick={()=>change.run(async()=>{
+            await api(`/sources/${source.kind}/${source.key}`,'DELETE')
+            sources.reload()
+          },'Unused board removed.')}>Remove unused board</Button>}
           {!source.enabled && <Button variant="outline" disabled={change.busy} onClick={() => change.run(async () => {
             const result=await api<{found:number;skipped:number;items:{title:string;url:string}[]}>(`/sources/${source.kind}/${source.key}/preview`, 'POST')
             setPreview({...result, company: source.company})
@@ -153,7 +167,7 @@ export function AutomationPage() {
           await api('/applications/automation/preparation', 'PUT', { enabled: !controls.preparation_enabled })
           automation.reload()
         }, 'Preparation setting saved.')}>{controls.preparation_enabled ? 'Disable' : 'Enable'} background preparation</Button>
-        <p className="text-sm text-muted-ink">Minimum autonomous score {controls.minimum_score}/100 · Daily attempt limit {controls.daily_limit}</p>
+        <p className="text-sm text-muted-ink">{controls.mode} · Minimum autonomous score {controls.minimum_score}/100 · {controls.daily_limit} attempts per day · {controls.company_limit} per company. Edit limits in the server configuration.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant={controls.paused ? 'outline' : 'danger'} disabled={action.busy} onClick={() => action.run(async () => {
             await api('/applications/automation/pause', 'PUT', {
@@ -202,9 +216,9 @@ export function AutomationPage() {
 }
 
 export function SettingsPage() {
-  const gmail = useResource<{ configured: boolean; connected: boolean }>('/integrations/gmail')
+  const gmail = useResource<{ configured: boolean; connected: boolean; self_test_enabled?:boolean }>('/integrations/gmail')
   const telegram = useResource<{ configured: boolean; last_sent_at: string | null }>('/system/telegram')
-  const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null; backup_overdue:boolean; offhost_copy_at:string|null; jobs:{name:string;status:string;finished_at:string}[] }>('/system/status')
+  const system = useResource<{ worker_healthy: boolean; last_backup_at: string | null; backup_overdue:boolean; offhost_copy_at:string|null; jobs:{name:string;status:string;finished_at:string|null;next_at:string|null;duration_seconds:number|null;metrics:Record<string,string|number>|null}[] }>('/system/status')
   const action = useMutation()
   const [query] = useSearchParams()
   const callback = query.get('gmail')
@@ -214,6 +228,9 @@ export function SettingsPage() {
       {callback === 'connected' && <p className="text-sm" role="status">Google authorization completed.</p>}
       {callback === 'error' && <p className="notice-error" role="alert">Authorization did not complete. Check the configured account and permissions.</p>}
       {gmail.error && <p className="notice-error" role="alert">{gmail.error}</p>}
+      {gmail.data?.connected && gmail.data.self_test_enabled && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+        await api('/integrations/gmail/self-test','POST')
+      }, 'Test message verified in the owner mailbox Sent folder.')}>Send a test to my own mailbox</Button>}
       {gmail.loading && <Loading label="Checking Gmail connection…" />}
       {gmail.data && <p className="text-sm text-muted-ink">{gmail.data.connected ? 'Owner mailbox connected.' : gmail.data.configured ? 'Ready for Google authorization.' : 'Set Gmail OAuth configuration on the server to connect.'}</p>}
       {gmail.data?.configured && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
@@ -242,7 +259,8 @@ export function SettingsPage() {
         <p>{system.data.last_backup_at ? `Last encrypted backup ${localDate(system.data.last_backup_at)}` : 'No successful backup recorded.'}</p>
         {system.data.backup_overdue && <p className="notice-error">Encrypted backup overdue or missing.</p>}
         <p>{system.data.offhost_copy_at ? `Backup copy verified on configured mount · ${localDate(system.data.offhost_copy_at)}` : 'No verified off-host backup copy recorded.'}</p>
-        <ul>{system.data.jobs.map(j => <li key={j.name}>{j.name} · {j.status} · {localDate(j.finished_at)}</li>)}</ul>
+        <ul>{system.data.jobs.map(j => <li key={j.name}>{j.name} · {j.status} · {j.finished_at ? localDate(j.finished_at) : 'In progress'}{j.duration_seconds != null && ` · ${Math.round(j.duration_seconds)}s`}
+          {j.next_at && ` · Next ${localDate(j.next_at)}`}{j.metrics && <small className="block">{Object.entries(j.metrics).filter(([,v]) => v!=='').map(([k,v]) => `${k}: ${v}`).join(' · ')}</small>}</li>)}</ul>
       </div>}
     </section>
   </div>

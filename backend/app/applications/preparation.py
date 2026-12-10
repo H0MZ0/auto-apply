@@ -12,7 +12,7 @@ from app.applications.submission import application_materials, build_message, pa
 from app.applications.tracking import create_application, move
 from app.db import get_engine
 from app.discovery.eligibility import fold
-from app.discovery.matching import listing
+from app.discovery.matching import document_profile, listing
 from app.discovery.models import CompanySource, Posting, PostingReview
 from app.documents import Document, generate_cv, generate_draft
 from app.profile import read_profile
@@ -57,6 +57,22 @@ def prepare_next(session: Session) -> bool:
     posting, board, review = row
     viewed = listing(posting, profile, review)
     job = viewed.job
+    existing_id = session.scalar(
+        select(Application.id)
+        .where(or_(Application.url_hash == posting.url_hash, Application.posting_id == posting.id))
+        .limit(1)
+    )
+    item = None
+    if existing_id:
+        item = session.scalar(
+            select(Application)
+            .where(Application.id == existing_id)
+            .with_for_update(skip_locked=True)
+        )
+        if item is None:
+            # A dispatcher holding the application may be waiting for this posting. Release it and revisit later.
+            session.rollback()
+            return False
     result = session.merge(
         rec(
             posting_id=posting.id,
@@ -67,11 +83,6 @@ def prepare_next(session: Session) -> bool:
             status="blocked",
             detail="",
         )
-    )
-    item = session.scalar(
-        select(Application)
-        .where(or_(Application.url_hash == posting.url_hash, Application.posting_id == posting.id))
-        .with_for_update()
     )
     if item:
         result.application_id = item.id
@@ -115,8 +126,9 @@ def prepare_next(session: Session) -> bool:
                 else "en"
             )
             try:
-                pdf = generate_cv(profile, lang, job.title + "\n" + job.description)
-                draft = generate_draft(profile, job, lang, "email")
+                tailored = document_profile(session, posting, profile, viewed)
+                pdf = generate_cv(tailored, lang, job.title + "\n" + job.description)
+                draft = generate_draft(tailored, job, lang, "email")
             except ValueError:
                 blockers.append(
                     "Correct the verified contact details or shorten the CV to fit one page."
@@ -196,8 +208,11 @@ def prepare_next(session: Session) -> bool:
     return True
 
 
-def prepare_recent() -> None:
+def prepare_recent() -> dict:
+    processed = 0
     for _ in range(12):
         with Session(get_engine()) as session:
             if not prepare_next(session):
                 break
+            processed += 1
+    return {"processed": processed}

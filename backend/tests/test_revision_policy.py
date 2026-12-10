@@ -103,10 +103,26 @@ def test_ai_requirements_require_exact_quotes_and_cannot_authorize():
         "risks": [],
         "requirements": [{"kind": "skill", "quote": "Python required."}],
     }
-    assert validate_analysis(safe, source) == safe
+    assert validate_analysis(safe, source)["requirements"] == safe["requirements"]
+    with pytest.raises(ValueError):
+        validate_analysis({**safe, "fact_ids": ["invented"]}, source)
     with pytest.raises(ValueError):
         validate_analysis({**safe, "approve": True}, source)
     with pytest.raises(ValueError):
         validate_analysis(
             {**safe, "requirements": [{"kind": "skill", "quote": "Rust required"}]}, source
         )
+
+
+def test_compensation_amount_preserves_the_employers_units():
+    job = derive_evidence(vacancy(paid=None, description="Stipend of 3000 MAD monthly."))
+    assert job.compensation_amount == "3000" and job.compensation_currency == "MAD" and job.paid
+    generic = derive_evidence(
+        vacancy(paid=None, description="We can discuss compensation at interview.")
+    )
+    assert generic.paid is None and generic.compensation_amount is None
+
+
+def test_zero_stipend_cannot_establish_paid_eligibility():
+    job = derive_evidence(vacancy(paid=None, description="Stipend of 0 MAD."))
+    assert job.paid is not True

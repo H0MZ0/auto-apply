@@ -20,3 +20,18 @@ Content-Type: text/html
     assert item.company == "example"
     assert item.url.host == "job-boards.greenhouse.io"
     assert "Subject: Backend Intern" in item.original
+
+
+def test_digest_keeps_jobs_separate_and_retains_an_unsupported_link_for_review():
+    unsupported = []
+    raw = b"""Subject: New internships
+Content-Type: text/html
+
+<p>Other position pays 4,000 MAD.</p>
+<a href="https://jobs.ashbyhq.com/acme/one">Backend internship</a>
+<a href="https://jobs.lever.co/other/two">QA internship</a>
+<a href="https://example.org/announcement">More opportunities</a>
+"""
+    jobs = alert_listings(raw, unsupported)
+    assert len(jobs) == 2 and unsupported
+    assert all("4,000" not in j.original for j in jobs)

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './api'
 import { Button } from './components/ui/button'
-import { errorText, useResource } from './resources'
+import { errorText, useMutation, useResource } from './resources'
 import type { Application, Eligibility, Listing, Verification } from './types'
 
 export function EligibilityBadge({ status }: { status: Eligibility }) {
@@ -35,6 +35,11 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
   }
   const params = new URLSearchParams({ q: search, limit: String(PAGE_SIZE), offset: String(offset) })
   if (reviewOnly || status) params.set('status', reviewOnly ? 'review' : status)
+  const filters = {bucket:['new','expired','applied'], workplace:['remote','hybrid','onsite'], pay:['paid','unpaid','unknown'],
+    source:['greenhouse','lever','lever_eu','ashby','smartrecruiters','smartrecruiters_ma','gmail','manual'],min_score:['60','75','85','90'],months:['4','5','6']}
+  if(!reviewOnly) for(const key of Object.keys(filters)) if(query.get(key)) params.set(key,query.get(key)!)
+  const boards=useResource<{kind:string;key:string;company:string;enabled:boolean}[]>('/sources')
+  const scan=useMutation()
   const internships = useResource<Listing[]>(`/internships?${params}`)
 
   function applySearch(event: FormEvent) {
@@ -64,6 +69,18 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
       </label>}
       <Button type="submit" className="min-h-10"><Filter aria-hidden /> Search</Button>
     </form>
+    {!reviewOnly && <details className="p-4 border-b border-edge"><summary>Filters and external discovery</summary>
+      <div className="grid gap-2 mt-3 sm:grid-cols-3">{Object.entries(filters).map(([key,options]) => <label key={key} className="field-label">{({bucket:'Opportunity group',workplace:'Workplace',pay:'Compensation',source:'Source',min_score:'Minimum fit',months:'Minimum months'} as Record<string,string>)[key]}
+        <select className="field" value={query.get(key) ?? ''} onChange={e=>update({[key]:e.target.value,offset:''})}><option value="">All</option>{options.map(o=><option key={o}>{o}</option>)}</select></label>)}</div>
+      <form className="flex flex-wrap items-end gap-2 mt-3" onSubmit={e=>{
+        e.preventDefault()
+        const selected=new FormData(e.currentTarget).get('board')
+        void scan.run(async()=>{await api(`/sources/${selected}/scan`,'POST'); internships.reload(); boards.reload()},'Scan completed. Stored results refreshed.')
+      }}><label className="field-label">Enabled board<select name="board" required className="field"><option value="">Select a board</option>
+        {boards.data?.filter(b=>b.enabled).map(b=><option value={b.kind+'/'+b.key} key={b.kind+'/'+b.key}>{b.company}</option>)}</select></label>
+        <Button disabled={scan.busy || !boards.data?.some(b=>b.enabled)}>{scan.busy?'Scanning…':'Scan now'}</Button><Link className="underline" to="/sources">Manage sources</Link></form>
+      {scan.error && <p role="alert">{scan.error}</p>}{scan.notice && <p role="status">{scan.notice}</p>}
+    </details>}
     {internships.error && <p className="notice-error m-4" role="alert">{internships.error}</p>}
     {internships.loading && <Loading label="Loading internships…" />}
     {internships.data?.length === 0 && <p className="empty px-4">
@@ -215,10 +232,15 @@ export function ListingPage({ id }: { id: string }) {
         {!!match.reasons.length && <ul className="list-disc space-y-1 pl-4 text-sm text-muted-ink">{match.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
         <div><h3 className="text-sm font-semibold">Matching skills</h3><p className="mt-1 text-sm text-muted-ink">{match.matching_skills.join(', ') || 'No matching verified skills found.'}</p></div>
         <div><h3 className="text-sm font-semibold">Missing skills</h3><p className="mt-1 text-sm text-muted-ink">{match.missing_skills.join(', ') || 'No missing skills identified.'}</p></div>
-        {!!listing.observations?.length && <details className="text-sm"><summary>Source and owner evidence</summary><ul className="space-y-2 mt-2">{listing.observations.map((o,index) => (
+        {listing.preparation && <section className="text-sm"><h3 className="section-title">Application readiness</h3>
+        <p>{listing.preparation.status.replaceAll('_',' ')} · {listing.preparation.detail}</p>
+        {listing.preparation.recipient && <p>{listing.preparation.recipient} · {listing.preparation.published_instruction}</p>}
+        {listing.preparation.application_id && <Link className="underline" to={`/applications?id=${listing.preparation.application_id}`}>Open application · {listing.preparation.delivery}</Link>}
+      </section>}
+      {!!listing.observations?.length && <details className="text-sm"><summary>Source and owner evidence</summary><ul className="space-y-2 mt-2">{listing.observations.map((o,index) => (
         <li key={index}><strong>{o.field}</strong> · {String(o.value)} · {o.method} · {new Date(o.observed_at).toLocaleDateString()}
           {o.conflict && ' · Review conflict'} {o.evidence && <q>{o.evidence}</q>} <a href={o.source_url} className="underline" target="_blank" rel="noreferrer">Source</a></li>))}</ul></details>}
-      {match.analysis && <div className="space-y-2 text-sm"><p>{match.analysis.summary}</p>
+      {match.analysis && <div className="space-y-2 text-sm"><p>{match.analysis.summary}</p>{match.analysis.role_quote && <p>Suggested role · {match.analysis.role} · <q>{match.analysis.role_quote}</q></p>}
           {match.analysis.requirements.map((r, index) => <blockquote key={index}>{r.kind} · “{r.quote}”</blockquote>)}
           <ul className="list-disc pl-4 text-muted-ink">{match.analysis.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div>}
         <Button variant="outline" disabled={busy || match.status !== 'eligible'} onClick={() => act('analyze')}><ScanSearch aria-hidden /> Analyze</Button>

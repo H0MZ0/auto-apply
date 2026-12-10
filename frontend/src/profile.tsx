@@ -15,6 +15,7 @@ type Profile = {
   revision: number
   facts: Fact[]
   preferences: {
+    weights: Record<string,number>
     blacklist: string[]
     salary_preference: string
     paid_only: boolean
@@ -102,6 +103,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
           onChange={(event) => preference('country', event.target.value.toUpperCase())} /></label>
       </div>
       <label className="field-label">Company blacklist (comma separated)<input className="field" value={blacklist} onChange={e => setBlacklist(e.target.value)} /></label>
+      <details><summary>Technical ranking weights</summary><p className="text-xs">Weights must total 100. Eligibility requirements still apply.</p><div className="grid gap-2 sm:grid-cols-3">{Object.entries(profile.preferences.weights ?? {}).map(([key,value])=>
+        <label key={key} className="field-label">{key.replaceAll('_',' ')}<input type="number" className="field" min={0} max={100} value={value} onChange={e=>preference('weights',{...profile.preferences.weights,[key]:Number(e.target.value)})}/></label>)}</div></details>
       <label className="field-label">Compensation preference (owner note)<input className="field" value={profile.preferences.salary_preference} onChange={e => preference('salary_preference', e.target.value)} /></label>
       <label className="field-label">On-site and hybrid cities<input className="field" value={cities} onChange={(event) => setCities(event.target.value)} /></label>
       <div className="flex flex-wrap gap-5 text-sm">

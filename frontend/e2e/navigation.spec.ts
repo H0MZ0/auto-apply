@@ -100,6 +100,13 @@ test('all sidebar pages keep one document, shell and owner session', async ({ pa
   expect(errors).toEqual([])
 })
 
+test('empty registry identifies the action needed to start discovery', async ({ page }) => {
+  await page.goto('/sources')
+  await signIn(page)
+  await expect(page.getByText('Discovery has no enabled company boards.', {exact:false})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Review board'}).first()).toBeVisible()
+})
+
 test('a protected 401 returns to sign-in and reopens the requested page', async ({ page, context }) => {
   await page.goto('/profile')
   await signIn(page)

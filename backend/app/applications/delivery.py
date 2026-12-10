@@ -70,6 +70,8 @@ class Automation(ProfileModel):
     paused: bool
     minimum_score: int
     daily_limit: int
+    company_limit: int
+    mode: str
 
 
 class AuthorizeAutomation(ProfileModel):
@@ -95,6 +97,12 @@ def automation_state(session: Session) -> Automation:
         paused=flags.paused,
         minimum_score=policy.minimum_score,
         daily_limit=policy.daily_limit,
+        company_limit=company_daily_limit(),
+        mode="manual dry-run"
+        if policy.dry_run
+        else "autonomous"
+        if policy.auto_enabled and flags.auto_authorized
+        else "owner approval",
     )
 
 
@@ -153,14 +161,18 @@ def set_preparation(value: PreparationSetting, session: Database) -> Automation:
     return automation_state(session)
 
 
+def company_daily_limit() -> int:
+    try:
+        return max(0, min(100, int(os.getenv("AUTO_APPLY_COMPANY_LIMIT", "2"))))
+    except ValueError:
+        return 0
+
+
 def reserve_dispatch(session: Session, limit: int, company: str) -> bool:
     if limit <= 0:
         return False
     today = datetime.now(ZoneInfo("Africa/Casablanca")).date()
-    try:
-        company_limit = int(os.getenv("AUTO_APPLY_COMPANY_LIMIT", "2"))
-    except ValueError:
-        company_limit = 0
+    company_limit = company_daily_limit()
     normalized = " ".join(company.casefold().split())
     if (
         company_limit <= 0
@@ -197,16 +209,20 @@ def check_gates(policy: DeliveryPolicy, flags: ApplicationControl, *, automatic:
         raise HTTPException(403, "Autonomous delivery has not been activated")
 
 
-def send_and_verify(http: httpx.Client, token: str, message: EmailMessage) -> tuple[str, str]:
+def send_and_verify(
+    http: httpx.Client, token: str, message: EmailMessage, *, thread: str | None = None
+) -> tuple[str, str]:
     payload = base64.urlsafe_b64encode(message.as_bytes()).decode()
     sent = http.post(
         f"{gmail.GMAIL_API}/messages/send",
-        json={"raw": payload},
+        json={"raw": payload, **({"threadId": thread} if thread else {})},
         headers={"Authorization": f"Bearer {token}"},
     )
     sent.raise_for_status()
     result = sent.json()
     message_id, thread_id = result.get("id"), result.get("threadId")
+    if thread and thread_id != thread:
+        raise gmail.GmailUnavailable("Sent copy belongs to a different thread")
     return verify_sent_copy(
         http,
         token,
@@ -250,6 +266,8 @@ def dispatch(session: Session, application_id: int, *, automatic: bool) -> Appli
     preliminary = get_application(session, application_id)
     if preliminary.status not in statuses:
         raise HTTPException(409, "This application is not approved or has already been attempted")
+    if automatic and preliminary.manual_only:
+        raise HTTPException(422, "This application is manual-only")
     current_listing(session, preliminary.posting_id, lock=False)
     session.rollback()
     try:

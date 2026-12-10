@@ -183,6 +183,11 @@ def poll_feeds():
                     terms = (["internship", "intern"] if "en" in languages else []) + (
                         ["stage", "stagiaire"] if "fr" in languages else []
                     )
+                    configured = os.getenv("REMOTIVE_SEARCH_TERMS", "")
+                    if configured.strip():
+                        terms = [t.strip()[:80] for t in configured.split(",") if t.strip()][
+                            :20
+                        ] or terms
                     payload = json.loads(
                         public_bytes(
                             url,

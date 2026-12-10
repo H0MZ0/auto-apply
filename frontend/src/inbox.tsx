@@ -35,6 +35,27 @@ export function InboxPage() {
         <p className="text-sm">{item.snippet}</p>
       </li>)}</ul>
     </section>
+    <details className="panel"><summary>Import a previous Gmail application</summary><form className="space-y-3" onSubmit={event => {
+      event.preventDefault()
+      const data = new FormData(event.currentTarget)
+      void imported.run(async () => { await api('/inbox/import-sent','POST',{posting_id:Number(data.get('posting')),message_id:data.get('message')}) }, 'Verified Sent history imported.')
+    }}>
+      <label className="field-label">Listing ID<input className="field" type="number" min="1" name="posting" required /></label>
+      <label className="field-label">Gmail Sent message ID<input className="field" name="message" required pattern="[A-Za-z0-9_\-]{1,200}" /></label>
+      <Button disabled={imported.busy}>Verify and import Sent evidence</Button></form></details>
+    <details className="panel"><summary>Import an employer announcement</summary><form className="space-y-3" onSubmit={event => {
+      event.preventDefault()
+      const form=event.currentTarget
+      void imported.run(async () => {
+        await api('/announcements','POST',Object.fromEntries(new FormData(form)))
+        form.reset()
+      }, 'Announcement imported for matching and review.')
+    }}>
+      <label className="field-label">Employer<input className="field" name="company" required /></label>
+      <label className="field-label">Job title<input className="field" name="title" required /></label>
+      <label className="field-label">Employer listing URL<input className="field" type="url" name="url" required /></label>
+      <label className="field-label">Published text<textarea className="field" name="description" minLength={10} maxLength={40000} required /></label>
+      <Button disabled={imported.busy}>Import announcement</Button></form></details>
     <FollowUps />
     <form className="panel space-y-4" onSubmit={(event) => {
       event.preventDefault()

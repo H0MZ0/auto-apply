@@ -12,7 +12,7 @@ from weasyprint import HTML
 
 from app.db import Base
 from app.discovery.eligibility import fold
-from app.discovery.matching import KNOWN_SKILLS, find_posting, has_skill
+from app.discovery.matching import KNOWN_SKILLS, document_profile, find_posting, has_skill
 from app.discovery.models import Posting
 from app.discovery.schema import Internship
 from app.profile import Database, Profile, ProfileModel, read_profile
@@ -170,6 +170,7 @@ def create_cv(request: GenerateDocument, session: Database) -> DocumentVersion:
         posting = find_posting(session, request.posting_id)
         source_revision = posting.revision()
         job = posting.internship()
+        profile = document_profile(session, posting, profile)
         job_text = f"{job.title}\n{job.description}"
     try:
         content = generate_cv(profile, request.language, job_text)
@@ -297,6 +298,7 @@ def generate_draft(profile: Profile, job: Internship, language: Language, kind: 
 def create_draft(request: DraftRequest, session: Database) -> DocumentVersion:
     profile = read_profile(session)
     posting = find_posting(session, request.posting_id)
+    profile = document_profile(session, posting, profile)
     job = posting.internship()
     try:
         draft = generate_draft(profile, job, request.language, request.kind)

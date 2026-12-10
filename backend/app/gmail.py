@@ -180,7 +180,11 @@ def status(session: Database) -> dict[str, bool]:
         GmailConfig.load()
     except GmailUnavailable:
         return {"configured": False, "connected": False}
-    return {"configured": True, "connected": session.get(GmailConnection, "gmail") is not None}
+    return {
+        "configured": True,
+        "connected": session.get(GmailConnection, "gmail") is not None,
+        "self_test_enabled": self_test_enabled(),
+    }
 
 
 @router.post("/authorize")
@@ -297,3 +301,76 @@ def check_grant(session: Database) -> dict:
             503, "Check server OAuth configuration and reconnect the owner mailbox."
         ) from exc
     return {"verified": True}
+
+
+def self_test_enabled() -> bool:
+    target = os.getenv("GMAIL_TEST_MAILBOX", "").strip().casefold()
+    return bool(
+        target
+        and target == os.getenv("GMAIL_OWNER_EMAIL", "").strip().casefold()
+        and os.getenv("DRY_RUN", "true").lower() == "false"
+    )
+
+
+@router.post("/self-test")
+def self_test(session: Database) -> dict:
+    from email.message import EmailMessage
+    from email.utils import make_msgid
+
+    from sqlalchemy import func, select
+
+    from app.applications.delivery import control, send_and_verify
+    from app.operations import SystemEvent, record
+
+    if not self_test_enabled():
+        raise HTTPException(
+            403, "Configure the owner test mailbox and explicitly enable live delivery"
+        )
+    try:
+        config = GmailConfig.load()
+        token = access_token(session)
+    except GmailUnavailable as exc:
+        raise HTTPException(503, "Reconnect the configured test mailbox") from exc
+    if control(session, lock=True).paused:
+        raise HTTPException(403, "Delivery is paused")
+    recent = session.scalar(
+        select(func.count())
+        .select_from(SystemEvent)
+        .where(
+            SystemEvent.category == "gmail_self_test",
+            SystemEvent.created_at > datetime.now(UTC) - timedelta(days=1),
+        )
+    )
+    if recent:
+        raise HTTPException(
+            409, "A test was already attempted in the last 24 hours. Inspect the owner mailbox."
+        )
+    message = EmailMessage()
+    message["From"] = message["To"] = config.owner_email
+    message["Subject"] = "Internship Hunter owner mailbox test"
+    message["Message-ID"] = make_msgid(domain="internship-hunter.invalid")
+    message.set_content("Controlled owner mailbox delivery check.")
+    record(session, "gmail_self_test", f"Reserved owner test {message['Message-ID']}")
+    session.commit()
+    try:
+        with client() as http:
+            mid, _ = send_and_verify(http, token, message)
+    except (
+        httpx.HTTPError,
+        GmailUnavailable,
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+    ) as exc:
+        record(
+            session,
+            "gmail_self_test",
+            "Test delivery unconfirmed. Inspect the owner mailbox.",
+            level="warning",
+        )
+        session.commit()
+        raise HTTPException(502, "Test delivery uncertain. Inspect the owner mailbox.") from exc
+    record(session, "gmail_self_test", f"Verified owner mailbox Sent copy {mid}")
+    session.commit()
+    return {"accepted": True}

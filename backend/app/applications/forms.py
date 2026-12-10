@@ -48,6 +48,16 @@ class FormPreview(ProfileModel):
 
 
 def form_requirements(payload: dict) -> tuple[set[str], list[str]]:
+    if any(
+        payload.get(field)
+        for field in (
+            "captcha_required",
+            "requires_captcha",
+            "requires_mfa",
+            "authentication_required",
+        )
+    ):
+        return set(), ["The employer requires a human authentication challenge."]
     questions = payload.get("questions")
     if not isinstance(questions, list):
         return set(), ["The employer did not publish a usable form schema."]

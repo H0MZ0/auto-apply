@@ -61,3 +61,14 @@ def test_gmail_oauth_checks_owner_consumes_state_and_encrypts_tokens(monkeypatch
         assert b"fixture-access" not in row.ciphertext
         assert b"fixture-refresh" not in row.ciphertext
         assert gmail.access_token(session) == "fixture-access"
+
+
+def test_controlled_self_test_requires_owner_target_and_live_opt_in(monkeypatch):
+    monkeypatch.setenv("GMAIL_OWNER_EMAIL", "owner@example.org")
+    monkeypatch.setenv("GMAIL_TEST_MAILBOX", "other@example.org")
+    monkeypatch.setenv("DRY_RUN", "false")
+    assert not gmail.self_test_enabled()
+    monkeypatch.setenv("GMAIL_TEST_MAILBOX", "owner@example.org")
+    assert gmail.self_test_enabled()
+    monkeypatch.setenv("DRY_RUN", "true")
+    assert not gmail.self_test_enabled()

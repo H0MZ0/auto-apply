@@ -1,19 +1,20 @@
 from datetime import UTC, datetime
+from hashlib import sha256
 from time import monotonic
 from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException
-from pydantic import Field
+from pydantic import Field, HttpUrl
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.discovery.ats import ATS_ADAPTERS, invalid_rows, scan_deadline
 from app.discovery.email_import import EmailImport, parse_recruitment_email
-from app.discovery.models import CompanySource
-from app.discovery.schema import BoardKey, BoardKind, SourceSpec
+from app.discovery.models import CompanySource, Posting
+from app.discovery.schema import BoardKey, BoardKind, Internship, Label, SourceSpec
 from app.discovery.service import DISCOVERY_COOLDOWN, save_postings, scan_source
-from app.profile import Database
+from app.profile import Database, ProfileModel
 
 router = APIRouter(prefix="/api", tags=["discovery"])
 
@@ -56,6 +57,30 @@ def save_source(value: CompanyBoard, session: Database) -> CompanyBoard:
     )
     session.commit()
     return value
+
+
+@router.delete("/sources/{kind}/{key}")
+def remove_unused_source(kind: BoardKind, key: BoardKey, session: Database) -> dict:
+    source = session.get(CompanySource, (kind, key), with_for_update=True)
+    if not source:
+        raise HTTPException(404, "Board not found")
+    if (
+        source.enabled
+        or source.last_attempt_at is not None
+        or session.scalar(
+            select(Posting.id)
+            .where(Posting.source_kind == kind, Posting.source_key == key)
+            .limit(1)
+        )
+        is not None
+    ):
+        raise HTTPException(
+            409,
+            "Only unused disabled boards can be removed. Disable a board to retain its scan history.",
+        )
+    session.delete(source)
+    session.commit()
+    return {"removed": True}
 
 
 @router.post("/sources/import")
@@ -145,4 +170,27 @@ def import_recruitment_email(value: EmailImport, session: Database) -> dict[str,
     except (ValueError, LookupError) as exc:
         raise HTTPException(422, "Email or source URL is invalid") from exc
     (posting_id,) = save_postings(session, [internship])
+    return {"posting_id": posting_id}
+
+
+class Announcement(ProfileModel):
+    company: Label
+    title: Label
+    url: HttpUrl
+    description: str = Field(min_length=10, max_length=40_000)
+
+
+@router.post("/announcements")
+def import_announcement(value: Announcement, session: Database) -> dict:
+    if value.url.scheme != "https" or value.url.username or value.url.password:
+        raise HTTPException(422, "Use a public HTTPS employer URL without credentials")
+    job = Internship(
+        source=SourceSpec(kind="manual", key="announcement", company=value.company),
+        external_id=sha256(str(value.url).encode()).hexdigest(),
+        title=value.title,
+        url=value.url,
+        description=value.description,
+        evidence={"origin": "Owner-imported announcement"},
+    )
+    (posting_id,) = save_postings(session, [job])
     return {"posting_id": posting_id}

@@ -23,8 +23,7 @@ if [[ $1 == --rollback-images ]]; then
 fi
 existing=$("${compose[@]}" ps --all -q db)
 if [[ -n "$existing" ]]; then
-  # An offline or unhealthy existing deployment must not be mistaken for a fresh install.
-  "${compose[@]}" exec -T worker python -m app.backup create
+  # Inspect the current images before building the replacement. A stopped service requires operator review.
   release=$(date -u +%Y%m%d%H%M%S)
   echo 'services:' > .deploy-state/previous.tmp
   for service in backend worker web; do
@@ -41,6 +40,7 @@ fi
 "${compose[@]}" build
 "${compose[@]}" run --rm --no-deps -T backend python -m app.config_check
 if [[ -n "$existing" ]]; then
+  "${compose[@]}" run --rm --no-deps -T worker python -c 'import os,re,sys; sys.exit(0 if re.fullmatch(r"age1[023456789acdefghjklmnpqrstuvwxyz]{58,80}",os.getenv("BACKUP_AGE_RECIPIENT","")) else "Configure BACKUP_AGE_RECIPIENT before updating")'
   "${compose[@]}" stop -t 120 web backend worker
   # Final quiesced snapshot includes work committed while the release images were building.
   "${compose[@]}" run --rm --no-deps -T worker python -m app.backup create

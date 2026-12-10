@@ -43,6 +43,14 @@ compose exec -T db createdb -U internship v2_pipeline_fixture
 compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend alembic upgrade head
 compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend python - < scripts/verify-preparation.py
 compose exec -T -e POSTGRES_DB=v2_pipeline_fixture backend python - < scripts/verify-recovery.py
+# Recreate application images against the same fixture volumes. Compare data without exposing document bytes.
+fixture_fingerprint() {
+  compose exec -T db psql -U internship -d v2_pipeline_fixture -Atc     "SELECT (SELECT count(*) FROM applications),(SELECT count(*) FROM application_events),(SELECT md5(string_agg(md5(content),',' ORDER BY id)) FROM documents)"
+}
+before_update=$(fixture_fingerprint)
+compose stop -t 30 web worker backend
+compose up --no-build --no-deps --force-recreate -d --wait worker backend web
+[[ "$before_update" == "$(fixture_fingerprint)" ]]
 compose restart db worker
 compose up -d --wait
 compose exec -T db psql -U internship -d internship -Atc   "SELECT status FROM applications WHERE company='Example'" | grep -qx dry_run

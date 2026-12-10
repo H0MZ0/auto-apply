@@ -14,7 +14,7 @@ from pydantic import (
 BoardKind = Literal[
     "greenhouse", "lever", "lever_eu", "smartrecruiters", "smartrecruiters_ma", "ashby"
 ]
-SourceKind = Literal[BoardKind, "gmail"]
+SourceKind = Literal[BoardKind, "gmail", "manual"]
 BoardKey = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$")]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 SourceIdentity = Annotated[str, StringConstraints(min_length=1, max_length=250)]
@@ -48,6 +48,8 @@ class Internship(BaseModel):
         "unknown", "exact", "range", "minimum", "maximum", "flexible", "conflict"
     ] = "unknown"
     compensation: Literal["unknown", "paid", "unpaid", "conditional", "conflict"] = "unknown"
+    compensation_amount: str | None = Field(default=None, max_length=32)
+    compensation_currency: str | None = Field(default=None, max_length=8)
     worldwide: bool = False
     published_at: AwareDatetime | None = None
     expires_at: AwareDatetime | None = None

@@ -4,7 +4,9 @@ import os
 import re
 from datetime import UTC, datetime
 from email import policy
+from email.message import EmailMessage
 from email.parser import BytesParser
+from email.utils import getaddresses
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -12,18 +14,20 @@ import httpx
 from bs4 import BeautifulSoup
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import DateTime, ForeignKey, String, Text, select
+from sqlalchemy import DateTime, ForeignKey, String, Text, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app import gmail
 from app.applications.delivery import GMAIL_ID
+from app.applications.destination import resolve_destination
 from app.applications.models import Application
-from app.applications.tracking import append_event, move
+from app.applications.tracking import append_event, create_application, move
 from app.db import Base, get_engine
 from app.discovery.eligibility import fold
 from app.discovery.email_import import EmailImport, parse_recruitment_email
 from app.discovery.leads import FeedCursor, record_lead
+from app.discovery.models import CompanySource, Posting
 from app.discovery.service import save_postings
 from app.profile import Database
 
@@ -194,7 +198,7 @@ def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
     return count
 
 
-def alert_listings(raw: bytes) -> list[EmailImport]:
+def alert_listings(raw: bytes, unsupported: list[str] | None = None) -> list[EmailImport]:
     if len(raw) > 400_000:
         return []
     message = BytesParser(policy=policy.default).parsebytes(raw)
@@ -207,6 +211,8 @@ def alert_listings(raw: bytes) -> list[EmailImport]:
         links = [(anchor["href"], anchor.get_text(" ", strip=True)) for anchor in anchors]
     else:
         links = [(url.rstrip(".,)>"), "") for url in re.findall(r'https://[^\s<>"\']+', content)]
+    if len(links) > 100 and unsupported is not None:
+        unsupported.append("Additional links require review")
     output = {}
     original_subject = str(message.get("Subject", ""))
     for url, label in links[:100]:
@@ -231,18 +237,23 @@ def alert_listings(raw: bytes) -> list[EmailImport]:
         if not (greenhouse or lever or ashby or smart) or not re.fullmatch(
             r"[\w.-]{1,100}", path[0]
         ):
+            if unsupported is not None:
+                unsupported.append("Unrecognized alert link")
             continue
         subject = (
             label
             if label and len(label) < 300 and "\n" not in label and "\r" not in label
             else original_subject
         )
-        if "Subject" in message:
-            message.replace_header("Subject", subject)
-        else:
-            message["Subject"] = subject
+        # Alert digests frequently mix unrelated salaries, locations and instructions. Retain only this link's evidence.
+        single = EmailMessage()
+        single["Subject"] = subject
+        for name in ("From", "Message-ID"):
+            if message.get(name):
+                single[name] = str(message[name])
+        single.set_content(f"{subject}\n{url}\nVerify the details on the employer's listing.")
         output[url] = EmailImport(
-            original=message.as_string(),
+            original=single.as_string(),
             url=url,
             company=path[0].replace("-", " "),
         )
@@ -268,12 +279,15 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                 continue
             mail = gmail.api_get(http, token, f"messages/{identifier}", format="raw")
             encoded = mail.get("raw", "")
+            unsupported = []
             listings = (
-                alert_listings(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+                alert_listings(
+                    base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)), unsupported
+                )
                 if len(encoded) <= 560_000
                 else []
             )
-            if not listings:
+            if not listings or unsupported:
                 record_lead(
                     session,
                     "Gmail alert",
@@ -282,14 +296,22 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                     "Open the original alert and import the employer listing manually.",
                 )
                 session.commit()
-                continue
-            incomplete = False
+                if not listings:
+                    continue
+            incomplete = bool(unsupported)
             for listing in listings:
                 try:
                     job = parse_recruitment_email(listing)
                 except (ValueError, LookupError):
                     incomplete = True
                     continue
+                record_lead(
+                    session,
+                    "Recruitment alert",
+                    str(job.url),
+                    job.title,
+                    "Review the official employer board before enabling ongoing discovery.",
+                )
                 save_postings(session, [job])
                 count += 1
             if incomplete:
@@ -309,6 +331,92 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
         if not page:
             break
     return count
+
+
+class SentHistory(BaseModel):
+    posting_id: int
+    message_id: str
+
+
+@router.post("/import-sent")
+def import_sent(value: SentHistory, session: Database) -> dict:
+    """Read only the specified Sent message; persist a historical claim on exact correlation."""
+    if not GMAIL_ID.fullmatch(value.message_id):
+        raise HTTPException(422, "Invalid Gmail message identifier")
+    try:
+        token = gmail.access_token(session)
+        with gmail.client() as http:
+            copy = gmail.api_get(
+                http,
+                token,
+                f"messages/{value.message_id}",
+                format="metadata",
+                metadataHeaders=["To", "From", "Subject", "Cc", "Bcc"],
+            )
+        sender = gmail.GmailConfig.load().owner_email.casefold()
+    except (gmail.GmailUnavailable, httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(503, "Cannot read that message from the authorized mailbox") from exc
+    posting = session.get(Posting, value.posting_id, with_for_update=True)
+    if not posting:
+        raise HTTPException(404, "Listing not found")
+    job = posting.internship()
+    board = session.get(CompanySource, (job.source.kind, job.source.key))
+    recipient, _ = resolve_destination(job.description, board.official_domain if board else None)
+    try:
+        headers = {h["name"].casefold(): h["value"] for h in copy["payload"]["headers"]}
+        subject = fold(headers["subject"])
+        recipients = [a.casefold() for _, a in getaddresses([headers["to"]])]
+        senders = [a.casefold() for _, a in getaddresses([headers["from"]])]
+        timestamp = datetime.fromtimestamp(int(copy["internalDate"]) / 1000, UTC)
+        correlated = (
+            copy["id"] == value.message_id
+            and "SENT" in copy["labelIds"]
+            and GMAIL_ID.fullmatch(copy["threadId"])
+            and not headers.get("cc")
+            and not headers.get("bcc")
+            and senders == [sender]
+            and recipient
+            and recipients == [recipient.casefold()]
+            and re.fullmatch(
+                r"(?:application|candidature)\s*[-:–]\s*" + re.escape(fold(job.title)), subject
+            )
+            and timestamp <= datetime.now(UTC)
+        )
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+        correlated = False
+    if not correlated:
+        raise HTTPException(
+            422,
+            "Sent evidence does not establish this employer, role, owner and published recipient. Review and import history manually.",
+        )
+    session.execute(select(func.pg_advisory_xact_lock(func.hashtext(copy["threadId"]))))
+    if session.scalar(
+        select(Application.id).where(Application.gmail_thread_id == copy["threadId"]).limit(1)
+    ):
+        raise HTTPException(409, "Gmail thread is already associated with an application")
+    item = create_application(
+        session,
+        dict(
+            posting_id=posting.id,
+            url_hash=posting.url_hash,
+            url=str(job.url),
+            company=job.source.company,
+            title=job.title,
+            status="submitted",
+            submitted_at=timestamp,
+            manual_only=True,
+            gmail_message_id=value.message_id,
+            gmail_thread_id=copy["threadId"],
+            recipient=recipient,
+            recipient_evidence=str(job.url),
+        ),
+        "owner",
+        "Imported matching Gmail Sent metadata. Recipient delivery unknown.",
+    )
+    if not item:
+        raise HTTPException(409, "This vacancy is already tracked")
+    session.commit()
+    return {"application_id": item.id}
 
 
 @router.get("")
@@ -334,10 +442,10 @@ def sync(session: Database) -> dict[str, int]:
         ) from exc
 
 
-def scheduled_sync() -> None:
+def scheduled_sync() -> dict:
     with Session(get_engine()) as session:
         if session.get(gmail.GmailConnection, "gmail") is None:
-            return
+            return {"skipped": 1, "note": "Gmail not connected"}
         try:
             result = sync(session)
         except HTTPException:
@@ -356,3 +464,4 @@ def scheduled_sync() -> None:
             logger.info(
                 "Gmail sync recorded %d replies and %d alerts", result["replies"], result["alerts"]
             )
+            return result

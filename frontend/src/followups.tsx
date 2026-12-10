@@ -9,6 +9,7 @@ type FollowUp = { application_id: number; due_at: string; subject: string; body:
 
 export function FollowUps() {
   const drafts = useResource<FollowUp[]>('/followups')
+  const controls = useResource<{dry_run:boolean;paused:boolean}>('/applications/automation')
   const action = useMutation()
   return <section className="panel">
     <h2 className="section-title">Follow-up drafts</h2>
@@ -24,6 +25,11 @@ export function FollowUps() {
         <Button variant="outline" onClick={() => action.run(async () => {
           await navigator.clipboard.writeText(draft.body)
         }, 'Follow-up text copied.')}>Copy draft</Button>
+        {controls.data && !controls.data.dry_run && !controls.data.paused && <Button variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+          const result=await api<{state:string}>(`/followups/${draft.application_id}/send`,'POST')
+          drafts.reload()
+          if(result.state==='uncertain') throw new Error('Follow-up uncertain. Inspect Gmail Sent.')
+        }, 'Follow-up verified in Gmail Sent.')}>Approve and send follow-up</Button>}
         <Button asChild variant="ghost"><Link to={`/applications?id=${draft.application_id}`}>View application</Link></Button>
         {(['handled', 'dismissed'] as const).map((state) =>
           <Button variant="ghost" key={state} disabled={action.busy} onClick={() => action.run(async () => {

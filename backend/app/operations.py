@@ -3,10 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import DateTime, String, Text, func, select
+from sqlalchemy import JSON, DateTime, String, Text, delete, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.db import Base, get_engine
+from app.db import Base, get_engine, job_table
 from app.profile import Database
 
 router = APIRouter(prefix="/api/system", tags=["system"])
@@ -47,7 +47,9 @@ class JobHealth(Base):
     __tablename__ = "job_health"
     name: Mapped[str] = mapped_column(String(80), primary_key=True)
     status: Mapped[str] = mapped_column(String(24))
-    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    metrics: Mapped[dict | None] = mapped_column(JSON)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -74,6 +76,7 @@ def system_status(session: Database) -> dict:
         .order_by(SystemEvent.id.desc())
         .limit(1)
     )
+    schedule = dict(session.execute(select(job_table.c.id, job_table.c.next_run_time)).all())
     return {
         "worker_healthy": worker_healthy(session),
         "last_backup_at": latest.created_at if latest else None,
@@ -89,6 +92,14 @@ def system_status(session: Database) -> dict:
                 status=j.status,
                 finished_at=j.finished_at,
                 last_success_at=j.last_success_at,
+                started_at=j.started_at,
+                duration_seconds=(j.finished_at - j.started_at).total_seconds()
+                if j.finished_at and j.started_at
+                else None,
+                next_at=datetime.fromtimestamp(schedule[j.name], UTC)
+                if schedule.get(j.name)
+                else None,
+                metrics=j.metrics,
             )
             for j in session.scalars(select(JobHealth).order_by(JobHealth.name))
         ],
@@ -134,3 +145,31 @@ def ai_status(session: Database) -> dict:
 if __name__ == "__main__":
     with Session(get_engine()) as connection:
         raise SystemExit(0 if worker_healthy(connection) else 1)
+
+
+def trim_diagnostics() -> dict:
+    """Retain application, authorization, backup and security evidence independently of transient diagnostics."""
+    from app.ai.models import AICache
+
+    cutoff = datetime.now(UTC) - timedelta(days=90)
+    with Session(get_engine()) as session:
+        caches = (
+            select(AICache.key)
+            .where(AICache.created_at < cutoff)
+            .order_by(AICache.created_at)
+            .limit(500)
+        )
+        logs = (
+            select(SystemEvent.id)
+            .where(
+                SystemEvent.created_at < cutoff,
+                SystemEvent.category.in_(["discovery", "scheduler"]),
+                SystemEvent.level == "info",
+            )
+            .order_by(SystemEvent.id)
+            .limit(500)
+        )
+        cache_count = session.execute(delete(AICache).where(AICache.key.in_(caches))).rowcount
+        log_count = session.execute(delete(SystemEvent).where(SystemEvent.id.in_(logs))).rowcount
+        session.commit()
+        return {"expired_cache_entries": cache_count, "expired_diagnostics": log_count}

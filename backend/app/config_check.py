@@ -24,6 +24,7 @@ def validate() -> None:
         or not origin.hostname
         or origin.username
         or origin.path
+        or origin.fragment
         or origin.query
     ):
         raise ValueError("Configure the public HTTPS origin")

@@ -2,6 +2,8 @@ import json
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from html import unescape
 from time import monotonic, sleep
 from typing import Any
@@ -47,9 +49,16 @@ def fetch_json(client: httpx.Client, url: str, params: dict[str, str | int]) -> 
                     raise
                 header = exc.response.headers.get("Retry-After")
                 if header:
-                    if not header.isdecimal():
-                        raise
-                    delay = max(delay, int(header))
+                    if header.isdecimal():
+                        requested = float(header)
+                    else:
+                        try:
+                            requested = (
+                                parsedate_to_datetime(header) - datetime.now(UTC)
+                            ).total_seconds()
+                        except (TypeError, ValueError, OverflowError):
+                            raise exc from None
+                    delay = max(delay, requested)
             if attempt == 2 or delay > min(8, deadline - monotonic()):
                 raise
             sleep(delay)

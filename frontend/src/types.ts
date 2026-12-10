@@ -26,6 +26,7 @@ export type Verification = {
   eligible_countries: string[] | null
 }
 export type Listing = {
+  preparation?: {status:string;detail:string|null;application_id:number|null;delivery:string|null;recipient:string|null;published_instruction:string|null} | null
   observations?: {field:string;value:unknown;method:string;source_url:string;observed_at:string;evidence:string|null;conflict:boolean}[]
   source_revision: string
   id: number
@@ -37,7 +38,7 @@ export type Listing = {
     matching_skills: string[]
     missing_skills: string[]
     reasons: string[]
-    analysis: { summary: string; risks: string[]; requirements: {kind:string; quote:string}[] } | null
+    analysis: { role?:string;role_quote?:string;summary: string; risks: string[]; requirements: {kind:string; quote:string}[] } | null
   }
   verification: Verification | null
 }

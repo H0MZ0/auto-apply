@@ -7,10 +7,10 @@ UNPAID = re.compile(
     r"\b(?:unpaid|not (?:an? )?paid|non remunere\w*|sans (?:gratification|remuneration|indemnite)|no (?:stipend|salary|pay))\b"
 )
 PAID = re.compile(
-    r"\b(?:paid internships?|internship (?:is )?paid|stage remunere\w*|(?:monthly )?stipend (?:of|provided)|salary of|(?:gratification|indemnite|remuneration) (?:de |mensuelle de )?\d|gratification de stage)\b"
+    r"\b(?:paid internships?|internship (?:is )?paid|stage remunere\w*|(?:monthly )?stipend (?:of|provided)|salary of|(?:gratification|indemnite|remuneration) (?:de |mensuelle de )?\d+(?:[.,]\d+)?|gratification de stage (?:de|est versee|prevue)|paid position|stipend is provided)\b"
 )
 CONDITIONAL = re.compile(
-    r"\b(?:may be paid|stipend (?:may|subject to)|paid (?:if|subject to)|remuneration (?:possible|selon)|selon profil|gratification eventuelle)\b"
+    r"\b(?:no guarantee of (?:pay|compensation)|compensation (?:is )?(?:conditional|subject to)|may be paid|stipend (?:may|subject to)|paid (?:if|subject to)|remuneration (?:possible|selon)|selon profil|gratification eventuelle)\b"
 )
 MONTHS = re.compile(
     r"(?<![\d.,])\b(\d{1,2})(?:\s*(?:[-–—]|to|a)\s*(\d{1,2}))?[\s-]*(?:months?|mois)\b"
@@ -22,7 +22,7 @@ MA_REMOTE = re.compile(
     r"\b(?:remote from morocco|teletravail depuis le maroc|remote\s*[-(:,]\s*morocco|teletravail\s*[-(:,]\s*maroc)\b"
 )
 US_ONLY = re.compile(
-    r"\b(?:us[- ]only|u\.?s\.? residents only|only (?:us|united states) residents|must (?:reside|be based|live) in (?:the )?(?:us\b|united states))"
+    r"\b(?:united states only|us[- ]only|(?:us|united states) citizens only|u\.?s\.? residents only|only (?:us|united states) residents|must (?:reside|be based|live) in (?:the )?(?:us\b|united states))"
 )
 RESTRICTION = re.compile(
     r"\b(?:not|except|exclude\w*|excluding|restriction\w*|restricted|only|must|residen\w*|authoriz\w*|visa|timezone|time zone|utc|gmt|sauf|hors|uniquement|seulement|fuseau|autorisation|emea|europe)\b"
@@ -109,6 +109,26 @@ def derive_evidence(job: Internship) -> Internship:
     )
     updates.update(compensation=pay, paid={"paid": True, "unpaid": False}.get(pay))
     quote("paid", "; ".join(m.group() for m in (positive, negative, conditional) if m))
+    amount = re.search(
+        r"\b(?:salary|stipend|allowance|salaire|indemnite|remuneration|gratification)\s*(?:(?:monthly|mensuelle?|of|de|is|est)\s+|[:=]\s*){0,3}(?:(MAD|EUR|USD|GBP)\s*(\d+(?:[ .,]\d+)*)|(\d+(?:[ .,]\d+)*)\s*(MAD|EUR|USD|GBP|dirhams?|euros?))\b",
+        job.description,
+        re.I,
+    )
+    if amount:
+        currency = (amount[1] or amount[4]).upper()
+        updates["compensation_currency"] = (
+            "MAD"
+            if currency.startswith("DIRHAM")
+            else "EUR"
+            if currency.startswith("EURO")
+            else currency
+        )
+        updates["compensation_amount"] = (amount[2] or amount[3])[:32]
+        quote("compensation_amount", amount.group())
+        if re.fullmatch(r"[0., ]+", updates["compensation_amount"]):
+            updates.update(
+                compensation="conflict" if yes else "unpaid", paid=None if yes else False
+            )
     kind, low, high, phrase = duration_evidence(text, job.duration_months)
     updates.update(
         duration_kind=kind,
