@@ -5,3 +5,7 @@
 !app/
 !app/**
 **/__pycache__/
+!alembic.ini
+!migrations/
+!migrations/**
+**/__pycache__/

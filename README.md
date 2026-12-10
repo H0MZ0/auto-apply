@@ -4,7 +4,7 @@ Private internship discovery, matching, and application tracking.
 
 ## Run locally
 
-Start the loopback-only Compose stack and open [the application](http://localhost:8080).
+Set a strong, unique `POSTGRES_PASSWORD` in a local `.env` copied from `.env.example`, then start the loopback-only Compose stack and open [the application](http://localhost:8080).
 
 ```sh
 docker compose up --build -d --wait

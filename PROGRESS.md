@@ -2,13 +2,14 @@
 
 Current phase: Phase 1
 
-Current task: T02
+Current task: T03
 
-Next task: T03
+Next task: T04
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
 - T01 FastAPI and Vite foundations with locked dependencies, Tailwind CSS and loopback Compose through Caddy.
+- T02 Configure PostgreSQL and Alembic
 
 ## Architecture decisions
 
@@ -39,6 +40,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T02 Live AMD64 Compose migration, readiness, and PostgreSQL restart persistence passed. Backend tests, lint and offline migration generation passed.
 
 - T01 backend health test, Ruff, TypeScript, Vite production build and AMD64 Compose build/start passed. Caddy served the HTML and proxied the real health endpoint.
 

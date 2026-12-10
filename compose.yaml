@@ -1,10 +1,46 @@
+x-database-env: &database-env
+  POSTGRES_DB: internship
+  POSTGRES_USER: internship
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
 services:
-  backend:
-    build: ./backend
+  db:
+    image: postgres:17-alpine
+    environment: *database-env
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [database]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/api/health', timeout=3)"]
+      test: ["CMD", "pg_isready", "-U", "internship", "-d", "internship"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *database-env
+      POSTGRES_HOST: db
+    networks: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+  backend:
+    build: ./backend
+    environment:
+      <<: *database-env
+      POSTGRES_HOST: db
+    networks: [default, database]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/api/ready', timeout=3)"]
       interval: 15s
+      start_interval: 1s
+      start_period: 10s
       timeout: 5s
       retries: 5
   web:
@@ -17,3 +53,10 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  postgres:
