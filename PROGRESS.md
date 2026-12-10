@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T06
+Current task: T07
 
-Next task: T07
+Next task: T08
 
 ## Completed
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -13,6 +13,7 @@ Next task: T07
 - T03 Persist candidate facts and internship preferences
 - T04 Define normalized internship data and source adapter contract
 - T05 Implement Greenhouse and Lever public board discovery
+- T06 Store configurable ATS boards and import recruitment alerts
 
 ## Architecture decisions
 
@@ -32,6 +33,9 @@ Next task: T07
 
 ## Required credentials
 
+Gmail automatic alert sync requires owner OAuth authorization when T14 is integrated. T06 accepts owner-imported RFC822 messages and has verified live ATS scanning.
+
+
 No external credentials are needed for the foundation.
 
 ## Known bugs
@@ -43,6 +47,8 @@ None identified in completed tasks.
 Local Compose tested. OCI deployment has not started.
 
 ## Test results
+
+- T06 Eleven backend tests passed. Compose verified a live board scan, email import, source identity deduplication and Alembic metadata.
 
 - T05 Nine backend tests passed. Live feeds normalized 546 Greenhouse postings and 309 Lever postings. Lever EU parsing and pagination were tested locally.
 

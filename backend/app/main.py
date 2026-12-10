@@ -3,10 +3,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import get_engine
+from app.discovery.router import router as discovery_router
 from app.profile import router as profile_router
 
 app = FastAPI(title="Internship Hunter AI", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(profile_router)
+app.include_router(discovery_router)
 
 
 @app.get("/api/health")

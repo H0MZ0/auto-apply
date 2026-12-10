@@ -29,3 +29,13 @@ class Posting(Base):
 
     def internship(self) -> Internship:
         return Internship.model_validate(self.document)
+
+
+class CompanySource(Base):
+    __tablename__ = "company_sources"
+
+    kind: Mapped[str] = mapped_column(String(24), primary_key=True)
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    company: Mapped[str] = mapped_column(String(300))
+    enabled: Mapped[bool]
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
