@@ -1,10 +1,13 @@
 import json
+import re
 from html import unescape
+from time import sleep
 from typing import Any
 
 import httpx
 from bs4 import BeautifulSoup
 
+from app.discovery.eligibility import INTERNSHIP, fold
 from app.discovery.schema import Internship, SourceAdapter, SourceSpec
 
 
@@ -85,8 +88,110 @@ class LeverAdapter:
         )
 
 
+class SmartRecruitersAdapter:
+    def discover(self, source: SourceSpec, client: httpx.Client) -> list[Internship]:
+        endpoint = f"https://api.smartrecruiters.com/v1/companies/{source.key}/postings"
+        summaries: dict[str, dict] = {}
+        for keyword in ("stage", "intern", "internship"):
+            for offset in range(0, 2000, 100):
+                params: dict[str, str | int] = {
+                    "q": keyword,
+                    "destination": "PUBLIC",
+                    "language": "en,fr",
+                    "limit": 100,
+                    "offset": offset,
+                }
+                if source.kind == "smartrecruiters_ma":
+                    params["country"] = "ma"
+                payload = fetch_json(client, endpoint, params)
+                for row in payload["content"]:
+                    internship = (row.get("typeOfEmployment") or {}).get("id") == "intern"
+                    if internship or INTERNSHIP.search(fold(row["name"])):
+                        summaries[row["id"]] = row
+                if offset + 100 >= payload["totalFound"]:
+                    break
+            else:
+                raise ValueError("SmartRecruiters board exceeded the supported pagination limit")
+        if len(summaries) > 150:
+            raise ValueError("SmartRecruiters board returned too many internship postings")
+        jobs = []
+        for key, summary in summaries.items():
+            if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", key):
+                raise ValueError("Invalid SmartRecruiters posting identifier")
+            sleep(0.2)
+            detail = fetch_json(client, f"{endpoint}/{key}", {})
+            if detail.get("active") is False:
+                continue
+            sections = (detail.get("jobAd") or {}).get("sections") or {}
+            content = "\n".join(
+                html_text((sections.get(name) or {}).get("text") or "")
+                for name in (
+                    "jobDescription",
+                    "qualifications",
+                    "additionalInformation",
+                )
+            )
+            place = detail.get("location") or summary.get("location") or {}
+            workplace = (
+                "remote"
+                if place.get("remote") is True
+                else (
+                    "hybrid"
+                    if place.get("hybrid") is True
+                    else "onsite"
+                    if place.get("remote") is False and place.get("hybrid") is False
+                    else None
+                )
+            )
+            jobs.append(
+                Internship(
+                    source=source,
+                    external_id=key,
+                    url=detail["postingUrl"],
+                    title=detail["name"],
+                    description=content[:40_000],
+                    location=place.get("city") or None,
+                    workplace=workplace,
+                    published_at=detail.get("releasedDate"),
+                    evidence={"listing_country": place["country"]} if place.get("country") else {},
+                )
+            )
+        return jobs
+
+
+class AshbyAdapter:
+    def discover(self, source: SourceSpec, client: httpx.Client) -> list[Internship]:
+        payload = fetch_json(
+            client,
+            f"https://api.ashbyhq.com/posting-api/job-board/{source.key}",
+            {},
+        )
+        return [
+            Internship(
+                source=source,
+                external_id=job["id"],
+                url=job["jobUrl"],
+                title=job["title"],
+                description=(job.get("descriptionPlain") or "")[:40_000],
+                location=(job.get("location") or "")[:300] or None,
+                workplace={"Remote": "remote", "Hybrid": "hybrid", "OnSite": "onsite"}.get(
+                    job.get("workplaceType")
+                ),
+                published_at=job.get("publishedAt"),
+                evidence={"employment_type": job["employmentType"]}
+                if job.get("employmentType")
+                else {},
+            )
+            for job in payload["jobs"]
+            if job.get("isListed") is not False
+        ]
+
+
 ATS_ADAPTERS: dict[str, SourceAdapter] = {
     "greenhouse": GreenhouseAdapter(),
     "lever": LeverAdapter(),
     "lever_eu": LeverAdapter(),
+    "smartrecruiters": SmartRecruitersAdapter(),
+    "smartrecruiters_ma": SmartRecruitersAdapter(),
+    "ashby": AshbyAdapter(),
 }

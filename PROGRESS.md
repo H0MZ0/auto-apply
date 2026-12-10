@@ -2,9 +2,9 @@
 
 Current phase: Phase 2
 
-Current task: T27
+Current task: T28
 
-Next task: T28
+Next task: T29
 
 ## Completed and implemented
 - T00 feasibility review and zero-fee local inference proof of concept.
@@ -34,6 +34,7 @@ Next task: T28
 - T24 Build searchable discovery, internship details and eligibility review
 - T25 Build application Kanban, recruitment inbox and CV Studio
 - T26 Add source management, automation controls and integration diagnostics
+- T27 Expand authorized Moroccan and international discovery sources
 
 ## Architecture decisions
 
@@ -76,6 +77,8 @@ None identified in completed tasks.
 Local AMD64 Compose and HTTPS tested. OCI configuration and AMD64/ARM64 base image manifests were validated. Live OCI deployment requires a VM, DNS, and explicit deployment authorization.
 
 ## Test results
+
+- T27 Thirty-four backend tests and Vite build passed. Live Ashby and SmartRecruiters returned 31 international Ashby, 18 international SmartRecruiters and 3 Morocco-filtered postings.
 
 - T26 Backend tests, Vite production build and Chromium workflow passed. Browser verified persisted emergency pause, AI usage panel and operational audit log.
 

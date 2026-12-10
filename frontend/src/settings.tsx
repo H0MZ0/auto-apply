@@ -4,9 +4,10 @@ import { Button } from './components/ui/button'
 import { useMutation, useResource } from './resources'
 import { localDate } from './types'
 
-type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu'; key: string; company: string; enabled: boolean }
+type Source = { kind: 'greenhouse' | 'lever' | 'lever_eu' | 'smartrecruiters' | 'smartrecruiters_ma' | 'ashby'; key: string; company: string; enabled: boolean }
 export const sourceName: Record<Source['kind'], string> = {
   greenhouse: 'Greenhouse', lever: 'Lever', lever_eu: 'Lever EU',
+  smartrecruiters: 'SmartRecruiters', smartrecruiters_ma: 'SmartRecruiters Morocco', ashby: 'Ashby',
 }
 
 type Automation = {

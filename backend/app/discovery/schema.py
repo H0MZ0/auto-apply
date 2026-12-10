@@ -11,7 +11,10 @@ from pydantic import (
     field_validator,
 )
 
-SourceKind = Literal["greenhouse", "lever", "lever_eu", "gmail", "rss", "company"]
+BoardKind = Literal[
+    "greenhouse", "lever", "lever_eu", "smartrecruiters", "smartrecruiters_ma", "ashby"
+]
+SourceKind = Literal[BoardKind, "gmail"]
 BoardKey = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$")]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 SourceIdentity = Annotated[str, StringConstraints(min_length=1, max_length=250)]

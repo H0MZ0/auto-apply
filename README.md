@@ -46,3 +46,7 @@ docker compose -p internship-hunter -f compose.yaml -f compose.oci.yaml exec -T 
 ```
 
 Restore creates a separate database on the existing PostgreSQL service. Review the restored data, set `POSTGRES_DB=internship_recovery`, and run the deployment command to switch after you have confirmed the restore. The restored database clears browser sessions, pauses application delivery, disables autonomous authorization and preserves uncertain deliveries for manual review.
+
+## Discovery sources
+
+Configure a public company board under **Sources**. Supported providers are Greenhouse, Lever, Lever EU, Ashby, and SmartRecruiters. **SmartRecruiters Morocco** limits results to Morocco and queries in French and English. For example, the Morocco board identifier `Mazars` and international identifiers `Devoteam` (SmartRecruiters) and `linear` (Ashby) returned live listings during verification. The eligibility rules still govern what enters the matching and review queues. [SmartRecruiters public Posting API](https://developers.smartrecruiters.com/docs/posting-api) · [Ashby public Job Posting API](https://developers.ashbyhq.com/docs/public-job-posting-api)

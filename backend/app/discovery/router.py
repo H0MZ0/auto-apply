@@ -1,5 +1,3 @@
-from typing import Literal
-
 import httpx
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
@@ -7,12 +5,11 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.discovery.email_import import EmailImport, parse_recruitment_email
 from app.discovery.models import CompanySource
-from app.discovery.schema import BoardKey, SourceSpec
+from app.discovery.schema import BoardKey, BoardKind, SourceSpec
 from app.discovery.service import save_postings, scan_source
 from app.profile import Database
 
 router = APIRouter(prefix="/api", tags=["discovery"])
-BoardKind = Literal["greenhouse", "lever", "lever_eu"]
 
 
 class CompanyBoard(SourceSpec):
