@@ -34,6 +34,48 @@ type AI = {
 }
 const providerNames: Record<string, string> = { chatgpt: 'ChatGPT plan', openrouter: 'OpenRouter Free', gemini: 'Gemini free tier', local: 'Local model' }
 
+function JobAlertSources({ onSync }: { onSync: () => void }) {
+  const gmail = useResource<{ connected: boolean }>('/integrations/gmail')
+  const labels = useResource<{ selected: string; labels: { id: string; name: string }[] }>(
+    gmail.data?.connected ? '/inbox/alert-labels' : null,
+  )
+  const action = useMutation()
+  return <section className="panel space-y-3">
+    <h2 className="section-title">Job alerts</h2>
+    <div className="flex flex-wrap gap-4 text-sm">
+      <a className="underline" href="https://www.linkedin.com/jobs/search/?keywords=stage%20informatique&location=Morocco" target="_blank" rel="noreferrer">Search LinkedIn</a>
+      <a className="underline" href="https://ma.indeed.com/jobs?q=stage+informatique" target="_blank" rel="noreferrer">Search Indeed</a>
+      <a className="underline" href="https://www.stagiaires.ma/stage-emploi-maroc" target="_blank" rel="noreferrer">Search Stagiaires.ma</a>
+    </div>
+    <p className="text-sm text-muted-ink">Enable email alerts on LinkedIn and Indeed. In Gmail, apply a dedicated label to those messages and choose it here. Recognized vacancies, including Stagiaires.ma links received in labeled messages, appear under Discovery suggestions.</p>
+    {gmail.loading || labels.loading ? <Loading label="Checking Gmail alert settings…" /> : null}
+    {gmail.data && !gmail.data.connected && <p className="text-sm">Connect Gmail in Settings to import alerts.</p>}
+    {labels.data && <form key={labels.data.selected} className="flex flex-wrap items-end gap-3" onSubmit={event => {
+      event.preventDefault()
+      const label = new FormData(event.currentTarget).get('label')
+      void action.run(async () => {
+        await api('/inbox/alert-labels', 'PUT', { label_id: label })
+        labels.reload()
+      }, 'Gmail alert label saved.')
+    }}>
+      <label className="field-label">Gmail alert label
+        <select className="field" name="label" defaultValue={labels.data.labels.some(label => label.id === labels.data?.selected) ? labels.data.selected : ''}>
+          <option value="">Disabled</option>
+          {labels.data.labels.map(label => <option key={label.id} value={label.id}>{label.name}</option>)}
+        </select>
+      </label>
+      <Button disabled={action.busy}>Save label</Button>
+      <Button type="button" variant="outline" onClick={labels.reload}>Refresh labels</Button>
+      {labels.data.selected && <Button type="button" variant="outline" disabled={action.busy} onClick={() => action.run(async () => {
+        await api('/inbox/sync', 'POST')
+        onSync()
+      }, 'Gmail synced. Check Discovery suggestions.')}>Sync Gmail now</Button>}
+    </form>}
+    {(gmail.error || labels.error || action.error) && <p className="notice-error" role="alert">{gmail.error || labels.error || action.error}</p>}
+    {action.notice && <p role="status">{action.notice}</p>}
+  </section>
+}
+
 export function SourcesPage() {
   const [preview, setPreview] = useState<{found:number;skipped:number;items:{title:string;url:string}[];company:string} | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -41,6 +83,7 @@ export function SourcesPage() {
   const sources = useResource<Source[]>('/sources')
   const change = useMutation()
   return <div className="space-y-4">
+    <JobAlertSources onSync={leads.reload} />
     {sources.data && !sources.data.some(source => source.enabled) && <p className="notice-error" role="status">Discovery has no enabled company boards. Review a source below and add it to start scheduled scans.</p>}
     <section className="panel space-y-3"><h2 className="section-title">Suggested boards</h2>
       {[{company: 'Forvis Mazars Collaborative Team', kind:'smartrecruiters_ma', key:'MAZARS', url:'https://jobs.smartrecruiters.com/MAZARS/744000156270410', domain:'forvismazars.com'},

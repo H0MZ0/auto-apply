@@ -84,7 +84,7 @@ export function DiscoverPage({ reviewOnly = false }: { reviewOnly?: boolean }) {
     {internships.error && <p className="notice-error m-4" role="alert">{internships.error}</p>}
     {internships.loading && <Loading label="Loading internships…" />}
     {internships.data?.length === 0 && <p className="empty px-4">
-      {reviewOnly ? 'No internships are waiting for verification.' : 'No internships match these filters.'}
+      {reviewOnly ? 'No internships are waiting for verification.' : <>No internships match these filters. <Link className="underline" to="/sources">Check sources and job alerts</Link>.</>}
     </p>}
     {!!internships.data?.length && <div className="overflow-x-auto">
       <table className="data-table">

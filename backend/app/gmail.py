@@ -37,6 +37,7 @@ class GmailConnection(Base):
     provider: Mapped[str] = mapped_column(String(24), primary_key=True)
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    alert_label_id: Mapped[str | None] = mapped_column(String(100))
 
 
 class OAuthState(Base):

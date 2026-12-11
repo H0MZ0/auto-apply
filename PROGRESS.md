@@ -133,3 +133,9 @@ Checks passed: 71 backend tests, 6 Chromium tests, lint, frontend typecheck/buil
 ## Dashboard scrolling
 
 The shared sidebar stays at the top of the desktop viewport as content scrolls and scrolls independently when its links exceed the viewport height. Frontend typecheck/build and the focused Chromium regression passed. A Chromium check also confirmed horizontal navigation at mobile width. The local web container was rebuilt and is healthy.
+
+## Job alert discovery
+
+Sources now offers LinkedIn, Indeed and Stagiaires.ma search links and an owner-selected Gmail alert label. Local migration 0031 stores the selection. The Gmail worker imports supported vacancy links as deduplicated discovery suggestions and retains a mailbox review link when a message supplies no supported vacancy. An existing environment label remains the default until the owner saves a selection.
+
+The local Compose update, Alembic schema check, frontend build and Chromium label-to-suggestion check passed. Parser and mocked Gmail tests cover canonical links and repeated sync. Real alert verification requires a label containing the owner's alerts.

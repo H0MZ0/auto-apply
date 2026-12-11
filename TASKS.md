@@ -79,3 +79,8 @@ Never send real applications during automated testing.
 ## Dashboard scrolling
 
 - [x] Keep desktop sidebar navigation visible while page content scrolls.
+
+## Job alert discovery
+
+- [x] Configure the Gmail alert label in Sources and import recognized LinkedIn, Indeed and Stagiaires.ma vacancies as discovery suggestions.
+- [ ] Verify delivery of a real platform alert through the owner's selected Gmail label.

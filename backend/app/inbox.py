@@ -26,6 +26,7 @@ from app.applications.tracking import append_event, create_application, move
 from app.db import Base, get_engine
 from app.discovery.eligibility import fold
 from app.discovery.email_import import EmailImport, parse_recruitment_email
+from app.discovery.job_alerts import platform_vacancy
 from app.discovery.leads import FeedCursor, record_lead
 from app.discovery.models import CompanySource, Posting
 from app.discovery.service import save_postings
@@ -198,7 +199,11 @@ def collect_replies(session: Session, http: httpx.Client, token: str) -> int:
     return count
 
 
-def alert_listings(raw: bytes, unsupported: list[str] | None = None) -> list[EmailImport]:
+def alert_listings(
+    raw: bytes,
+    unsupported: list[str] | None = None,
+    vacancies: dict[str, tuple[str, str]] | None = None,
+) -> list[EmailImport]:
     if len(raw) > 400_000:
         return []
     message = BytesParser(policy=policy.default).parsebytes(raw)
@@ -206,6 +211,8 @@ def alert_listings(raw: bytes, unsupported: list[str] | None = None) -> list[Ema
     if body is None:
         return []
     content = body.get_content()
+    if not isinstance(content, str):
+        return []
     if body.get_content_subtype() == "html":
         anchors = BeautifulSoup(content, "html.parser").find_all("a", href=True)
         links = [(anchor["href"], anchor.get_text(" ", strip=True)) for anchor in anchors]
@@ -216,7 +223,14 @@ def alert_listings(raw: bytes, unsupported: list[str] | None = None) -> list[Ema
     output = {}
     original_subject = str(message.get("Subject", ""))
     for url, label in links[:100]:
-        parts = urlsplit(url)
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            continue
+        if vacancies is not None and (vacancy := platform_vacancy(url)):
+            platform, link = vacancy
+            vacancies[link] = (platform, " ".join(label.split())[:300] or f"{platform} listing")
+            continue
         path = parts.path.strip("/").split("/")
         if parts.scheme != "https" or parts.username or parts.password:
             continue
@@ -260,9 +274,59 @@ def alert_listings(raw: bytes, unsupported: list[str] | None = None) -> list[Ema
     return list(output.values())
 
 
+ALERT_LABEL = re.compile(r"Label_[0-9]{1,80}")
+
+
+def selected_alert_label(session: Session) -> str:
+    connection = session.get(gmail.GmailConnection, "gmail")
+    label = connection.alert_label_id if connection else None
+    if label is None:
+        label = os.getenv("GMAIL_ALERT_LABEL_ID", "")
+    return label if ALERT_LABEL.fullmatch(label) else ""
+
+
+def gmail_labels(session: Session) -> list[dict[str, str]]:
+    try:
+        token = gmail.access_token(session)
+        with gmail.client() as http:
+            payload = gmail.api_get(http, token, "labels")
+        return [
+            {"id": label["id"], "name": label["name"]}
+            for label in payload.get("labels", [])
+            if label.get("type") == "user" and ALERT_LABEL.fullmatch(label.get("id", ""))
+        ]
+    except (gmail.GmailUnavailable, httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
+        raise HTTPException(503, "Unable to read labels from the connected Gmail account.") from exc
+
+
+@router.get("/alert-labels")
+def alert_labels(session: Database) -> dict:
+    return {"labels": gmail_labels(session), "selected": selected_alert_label(session)}
+
+
+class AlertLabelSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label_id: str
+
+
+@router.put("/alert-labels")
+def set_alert_label(value: AlertLabelSelection, session: Database) -> dict:
+    if value.label_id and (
+        not ALERT_LABEL.fullmatch(value.label_id)
+        or value.label_id not in {label["id"] for label in gmail_labels(session)}
+    ):
+        raise HTTPException(422, "Choose an existing Gmail label.")
+    connection = session.get(gmail.GmailConnection, "gmail", with_for_update=True)
+    if connection is None:
+        raise HTTPException(409, "Connect Gmail first.")
+    connection.alert_label_id = value.label_id
+    session.commit()
+    return {"selected": value.label_id}
+
+
 def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
-    label = os.getenv("GMAIL_ALERT_LABEL_ID", "")
-    if not re.fullmatch(r"Label_[0-9]+", label):
+    label = selected_alert_label(session)
+    if not label:
         return 0
     count = 0
     cursor_key = "gmail:" + label
@@ -279,15 +343,27 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                 continue
             mail = gmail.api_get(http, token, f"messages/{identifier}", format="raw")
             encoded = mail.get("raw", "")
-            unsupported = []
+            unsupported: list[str] = []
+            vacancies: dict[str, tuple[str, str]] = {}
             listings = (
                 alert_listings(
-                    base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)), unsupported
+                    base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)),
+                    unsupported,
+                    vacancies,
                 )
                 if len(encoded) <= 560_000
                 else []
             )
-            if not listings or unsupported:
+            for url, (platform, title) in vacancies.items():
+                record_lead(
+                    session,
+                    platform,
+                    url,
+                    title,
+                    "Job alert. Verify the employer, location, compensation and duration on the listing.",
+                )
+                count += 1
+            if not (listings or vacancies):
                 record_lead(
                     session,
                     "Gmail alert",
@@ -295,10 +371,7 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                     "Review unsupported recruitment announcement",
                     "Open the original alert and import the employer listing manually.",
                 )
-                session.commit()
-                if not listings:
-                    continue
-            incomplete = bool(unsupported)
+            incomplete = False
             for listing in listings:
                 try:
                     job = parse_recruitment_email(listing)
@@ -314,8 +387,14 @@ def collect_alerts(session: Session, http: httpx.Client, token: str) -> int:
                 )
                 save_postings(session, [job])
                 count += 1
-            if incomplete:
-                continue
+            if (incomplete or (unsupported and not vacancies)) and listings:
+                record_lead(
+                    session,
+                    "Gmail alert",
+                    "https://mail.google.com/mail/u/0/#all/" + identifier,
+                    "Review remaining links in a recruitment alert",
+                    "Open the original alert to review unsupported links.",
+                )
             session.execute(
                 insert(AlertImport)
                 .values(
