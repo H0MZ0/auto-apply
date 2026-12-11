@@ -47,7 +47,7 @@ function PageShell() {
   }
   const ThemeIcon = dark ? Sun : Moon
   return <div className="min-h-screen lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
-    <aside className="border-b border-edge bg-panel lg:min-h-screen lg:border-r lg:border-b-0">
+    <aside className="border-b border-edge bg-panel lg:sticky lg:top-0 lg:max-h-dvh lg:min-h-dvh lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0">
       <Link to="/" className="flex items-center gap-2.5 px-5 py-4"><Brand /></Link>
       <nav aria-label="Workspace" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1">
         {pages.map(({ path, label, icon: Icon }) => <NavLink key={path}

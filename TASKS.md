@@ -75,3 +75,7 @@ Never send real applications during automated testing.
 
 - [x] Add owner-only local ChatGPT sign-in, encrypted registration and refresh, model selection, explicit analysis permissions and worker integration.
 - [ ] Verify this owner's live consent and one included-plan analysis. Private OCI plan use remains blocked pending confirmed eligibility.
+
+## Dashboard scrolling
+
+- [x] Keep desktop sidebar navigation visible while page content scrolls.

@@ -129,3 +129,7 @@ Settings can link a local owner's ChatGPT account with OpenAI's PKCE flow, valid
 Verification used mocked OpenAI services. The owner must complete live consent, disable app credit use in ChatGPT and run an eligible listing through Analyze. Private OCI plan use remains unverified and disabled. No live inference or submission was performed.
 
 Checks passed: 71 backend tests, 6 Chromium tests, lint, frontend typecheck/build, migration drift check, dry-run application and restart-recovery fixtures.
+
+## Dashboard scrolling
+
+The shared sidebar stays at the top of the desktop viewport as content scrolls and scrolls independently when its links exceed the viewport height. Frontend typecheck/build and the focused Chromium regression passed. A Chromium check also confirmed horizontal navigation at mobile width. The local web container was rebuilt and is healthy.

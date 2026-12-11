@@ -19,6 +19,22 @@ async function checkPage(page: Page, title: string) {
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('[aria-current=page]')).toHaveText(title)
 }
 
+test('desktop sidebar stays in place while scrolling page content', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.route('**/api/auth/session', route => route.fulfill({ json: { authenticated: true } }))
+  await page.route('**/api/profile', route => route.fulfill({ status: 503, json: { detail: 'Fixture endpoint' } }))
+  await page.goto('/profile')
+  await checkPage(page, 'Candidate profile')
+  await page.locator('main').evaluate(main => { main.style.minHeight = '200vh' })
+
+  const sidebar = page.getByRole('complementary').filter({ has: page.getByRole('navigation', { name: 'Workspace' }) })
+  const before = await sidebar.boundingBox()
+  await page.evaluate(() => window.scrollTo(0, 500))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400)
+  await expect.poll(async () => (await sidebar.boundingBox())?.y).toBe(before?.y)
+  await expect(sidebar.getByRole('link', { name: 'Overview' })).toBeInViewport()
+})
+
 test('all sidebar pages keep one document, shell and owner session', async ({ page }) => {
   let documents = 0
   let sessions = 0
